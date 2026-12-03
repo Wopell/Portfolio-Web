@@ -19,6 +19,13 @@ import './display.css';
 
 const ICON = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+const GitHub = () => (
+  <svg viewBox="0 0 24 24" {...ICON}>
+    <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+    <path d="M9 18c-4.51 2-5-2-7-2" />
+  </svg>
+);
+
 const Instagram = () => (
   <svg viewBox="0 0 24 24" {...ICON}>
     <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
@@ -52,10 +59,10 @@ const Check = () => (
 
 type Channel = { key: string; label: string; handle: string; href: string; icon: React.ReactNode };
 const SOCIAL: Channel[] = [
-  { key: 'instagram', label: 'Instagram', handle: '@wopell', href: 'https://instagram.com/wopell', icon: <Instagram /> },
-  { key: 'telegram', label: 'Telegram', handle: '@wopell', href: 'https://t.me/wopell', icon: <Telegram /> },
-  { key: 'behance', label: 'Behance', handle: 'Tomy Powell', href: 'https://www.behance.net/tomypowell', icon: <span className="card__glyph">Bē</span> },
+  { key: 'github', label: 'GitHub', handle: 'Wopell', href: 'https://github.com/Wopell', icon: <GitHub /> },
   { key: 'linkedin', label: 'LinkedIn', handle: 'Tomy Powell', href: 'https://www.linkedin.com/in/tomy-powell', icon: <span className="card__glyph">in</span> },
+  { key: 'telegram', label: 'Telegram', handle: '@wopell', href: 'https://t.me/wopell', icon: <Telegram /> },
+  { key: 'instagram', label: 'Instagram', handle: '@wopell', href: 'https://instagram.com/wopell', icon: <Instagram /> },
 ];
 
 /* piezas horizontales que pasan en la placa, en este orden */
@@ -277,7 +284,7 @@ export const Finale: React.FC = () => {
           <div className="finale__panel">
             <p className="finale__kicker">
               <span className="finale__dot" aria-hidden="true" />
-              Mis redes &amp; contacto directo
+              Where to find me
             </p>
             <h2 id="finale-title" className="finale__title">
               Let’s work together
@@ -298,7 +305,7 @@ export const Finale: React.FC = () => {
                     </span>
                   </span>
                 </a>
-                <button type="button" className="card__copy" onClick={copyMail} aria-label="Copiar el mail">
+                <button type="button" className="card__copy" onClick={copyMail} aria-label="Copy email">
                   <Copy />
                   <Check />
                 </button>
@@ -307,14 +314,14 @@ export const Finale: React.FC = () => {
               <SocialCard c={SOCIAL[3]} />
             </ul>
             <p className="sr-only" aria-live="polite">
-              {copied ? 'Mail copiado' : ''}
+              {copied ? 'Email copied' : ''}
             </p>
           </div>
         </div>
 
         {clip && (
           <p className="finale__now">
-            En pantalla · <span className="finale__keep">{clip.client}</span> — {clip.title}
+            On screen · <span className="finale__keep">{clip.client}</span> — {clip.title}
           </p>
         )}
       </div>

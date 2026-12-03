@@ -15,7 +15,7 @@ import './blackhole.css';
  * Atado al scroll (scrub). Con reduced-motion queda el piso quieto en isométrico.
  */
 
-const WORD = 'CREATIVE';
+const WORD = 'FRONTEND';
 
 export const BlackHole: React.FC = () => {
   const rootRef = useRef<HTMLElement>(null);

@@ -54,7 +54,7 @@ const widthFactor = (aspect: number, coverage: number) => {
 /* una pasada de la tira; se repite una vez para que el giro no tenga costura
    (la copia no la leen los lectores de pantalla) */
 const Track: React.FC<{ copy?: boolean; near: boolean }> = ({ copy, near }) => (
-  <ul className="logos__track" aria-hidden={copy || undefined} aria-label={copy ? undefined : 'Clientes'}>
+  <ul className="logos__track" aria-hidden={copy || undefined} aria-label={copy ? undefined : 'Brands'}>
     {CLIENTS.map((c) => (
       <li key={c.file} className="logos__item">
         <img
