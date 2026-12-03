@@ -74,6 +74,7 @@ jobs:
           cp dist/index.html dist/404.html
           cp dist/index.html dist/works/index.html
           cp dist/index.html dist/about/index.html
+          mkdir -p dist/motion && cp dist/index.html dist/motion/index.html
 
       - uses: actions/upload-pages-artifact@v4
         with:

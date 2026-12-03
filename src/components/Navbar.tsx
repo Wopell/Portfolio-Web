@@ -51,7 +51,7 @@ export default function Navbar() {
 
   const handleHomeClick = () => {
     setIsWorksActive(false);
-    handleTabSwitch('/');
+    handleTabSwitch('/motion');
   };
 
   const showHomeButton = isWorksActive;
@@ -59,7 +59,7 @@ export default function Navbar() {
   // «Mis trabajos» desde la intro o desde /works va a /works (antes, en `/` no
   // hacía nada y con carga directa de /works te devolvía a la intro).
   const worksTarget =
-    location.pathname === '/' || location.pathname === '/works' || isWorksActive ? '/works' : '/';
+    location.pathname === '/motion' || location.pathname === '/works' || isWorksActive ? '/works' : '/motion';
   const handleWorksClick = () => {
     if (worksTarget === '/works') setIsWorksActive(true);
     handleTabSwitch(worksTarget);
@@ -89,8 +89,8 @@ export default function Navbar() {
             /* solo colores en CSS: el transform lo maneja motion (transition-all
                peleaba con sus estilos inline cuadro a cuadro) */
             className="flex items-center justify-center w-11 h-11 rounded-full border border-black/10 bg-white/95 hover:bg-zinc-950 hover:text-white text-zinc-900 shadow-sm backdrop-blur-md transition-colors duration-200 ease-[ease] cursor-pointer"
-            title="Volver al inicio"
-            aria-label="Volver al inicio"
+            title="Back to start"
+            aria-label="Back to start"
           >
             {/* sin zoom del ícono en hover: el cambio de color ya alcanza */}
             <HomeIcon size={16} />
@@ -128,7 +128,7 @@ export default function Navbar() {
               : 'text-zinc-700 hover:text-zinc-950'
           }`}
         >
-          Sobre mí
+          About
         </button>
         <button 
           onClick={handleWorksClick}
@@ -139,7 +139,7 @@ export default function Navbar() {
               : 'text-zinc-500 hover:text-zinc-900'
           }`}
         >
-          Mis trabajos
+          Projects
         </button>
       </div>
     </motion.nav>

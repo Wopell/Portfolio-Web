@@ -18,14 +18,14 @@ export default function NotFound() {
           className="mt-3 text-[3.5rem] sm:text-[5rem] leading-[0.95]"
           style={{ fontFamily: "'Instrument Serif', serif" }}
         >
-          Esta página no existe.
+          This page doesn’t exist.
         </h1>
         <Link
-          to="/works"
+          to="/"
           className="mt-8 inline-flex items-center min-h-12 px-[26px] rounded-full bg-[#191510] text-[#f2efe6] text-base font-semibold [transition:background-color_200ms_ease,scale_160ms_cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.97] hover:bg-[#2f6f6b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f6f6b]"
           style={{ fontFamily: 'var(--arch-sans, Inter, sans-serif)' }}
         >
-          Ver trabajos
+          Back to home
         </Link>
       </div>
     </main>

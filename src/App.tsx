@@ -1,12 +1,19 @@
 import { useLocation, Routes, Route } from 'react-router-dom';
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { MotionConfig } from 'motion/react';
-import Navbar from './components/Navbar';
-import Home from './components/Home';
-import WorksPage from './components/WorksPage';
+import DevHome from './components/dev/DevHome';
 import NotFound from './components/NotFound';
 import { WorksStateProvider } from './context/WorksStateContext';
-import DevDataToggle from './components/DevDataToggle';
+
+/* The developer landing (`/`) is what loads first. The motion / 3D portfolio
+   (WebGL planet, GSAP scrollytelling) is split into its own chunks and only
+   downloads when someone opens /motion, /works or /about. */
+const Navbar = lazy(() => import('./components/Navbar'));
+const Home = lazy(() => import('./components/Home'));
+const WorksPage = lazy(() => import('./components/WorksPage'));
+const DevDataToggle = lazy(() => import('./components/DevDataToggle'));
+
+const MOTION_ROUTES = ['/motion', '/works', '/about'];
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -24,20 +31,26 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+  const isMotion = MOTION_ROUTES.includes(pathname);
+
   return (
     // reduced-motion del sistema: motion saca transformaciones y deja fundidos
     <MotionConfig reducedMotion="user">
       <WorksStateProvider>
-        <div className="selection:bg-white selection:text-black bg-black min-h-screen">
+        <div className={isMotion ? 'selection:bg-white selection:text-black bg-black min-h-screen' : 'min-h-screen'}>
           <ScrollToTop />
-          <Navbar />
-          <Routes>
-            <Route path="/" element={<Home activeTab="works" />} />
-            <Route path="/about" element={<Home activeTab="about" />} />
-            <Route path="/works" element={<WorksPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          {import.meta.env.DEV && <DevDataToggle />}
+          <Suspense fallback={<div className={`min-h-screen ${isMotion ? 'bg-black' : 'bg-[#f2efe6]'}`} />}>
+            {isMotion && <Navbar />}
+            <Routes>
+              <Route path="/" element={<DevHome />} />
+              <Route path="/motion" element={<Home activeTab="works" />} />
+              <Route path="/about" element={<Home activeTab="about" />} />
+              <Route path="/works" element={<WorksPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+            {import.meta.env.DEV && isMotion && <DevDataToggle />}
+          </Suspense>
         </div>
       </WorksStateProvider>
     </MotionConfig>
