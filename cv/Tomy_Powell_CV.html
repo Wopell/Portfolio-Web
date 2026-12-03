@@ -1,0 +1,204 @@
+<!doctype html>
+<!--
+  Developer CV (source). Edit this file, then run:  node scripts/build-cv.mjs
+  It prints public/cv/Tomy_Powell_CV.pdf (the file the site's "Download CV" buttons serve).
+  Single column, real text, standard headings: reads well for people and for ATS parsers.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Tomy Powell — Frontend Developer — CV</title>
+<style>
+  @font-face { font-family: "Inter"; font-weight: 100 900; src: url("../public/fonts/inter-var-lat.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 100 900; src: url("../public/fonts/inter-var-x.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+2113; }
+
+  @page { size: A4; margin: 9.5mm 15mm 8mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Inter", Arial, sans-serif; font-size: 9.2pt; line-height: 1.38; color: #191510; }
+  a { color: inherit; text-decoration: none; }
+
+  header { padding-bottom: 9pt; border-bottom: 1.4pt solid #191510; }
+  h1 { font-size: 23pt; font-weight: 750; letter-spacing: -0.02em; line-height: 1.05; }
+  .headline { margin-top: 3pt; font-size: 11pt; font-weight: 600; color: #2f6f6b; }
+  .contact { margin-top: 5pt; font-size: 8.6pt; color: #3d382f; }
+  .contact span + span::before { content: "·"; margin: 0 5pt; color: #9a9384; }
+
+  section { margin-top: 7.5pt; }
+  h2 { font-size: 8.2pt; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #2f6f6b;
+       padding-bottom: 2.5pt; margin-bottom: 5pt; border-bottom: 0.6pt solid #d9d3c4; }
+  p.summary { color: #2a251d; }
+
+  .skills { display: grid; grid-template-columns: 112pt 1fr; row-gap: 2.5pt; }
+  .skills dt { font-weight: 650; }
+  .skills dd { color: #2a251d; }
+
+  .item { margin-top: 6pt; break-inside: avoid; }
+  .item:first-of-type { margin-top: 0; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10pt; }
+  .row h3 { font-size: 10pt; font-weight: 700; }
+  .row h3 .sub { font-weight: 450; color: #4a443a; }
+  .row .meta { font-size: 8.4pt; color: #5b5547; white-space: nowrap; }
+  .links { font-size: 8.4pt; color: #2f6f6b; }
+  ul { margin: 2pt 0 0 11pt; }
+  li { margin-top: 1pt; padding-left: 1pt; }
+  li::marker { color: #9a9384; }
+  .stack { font-size: 8.4pt; color: #5b5547; margin-top: 1.5pt; }
+  .stack b { font-weight: 600; color: #3d382f; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Tomy Powell</h1>
+    <p class="headline">Frontend Developer — React · Next.js · TypeScript · Node.js / Express</p>
+    <p class="contact">
+      <span>Buenos Aires, Argentina (open to remote)</span>
+      <span><a href="mailto:tomy.wopell@gmail.com">tomy.wopell@gmail.com</a></span>
+      <span>+54 351 769-1138</span>
+    </p>
+    <p class="contact">
+      <span><a href="https://tomypowell.vercel.app">tomypowell.vercel.app</a></span>
+      <span><a href="https://github.com/Wopell">github.com/Wopell</a></span>
+      <span><a href="https://www.linkedin.com/in/tomy-powell">linkedin.com/in/tomy-powell</a></span>
+      <span>Telegram @Wopell</span>
+    </p>
+  </header>
+
+  <section>
+    <h2>Summary</h2>
+    <p class="summary">
+      Frontend developer who builds web apps end to end: React, Next.js and TypeScript on the front end, Node.js and
+      Express on the back end, deployed on Vercel. Comfortable with npm, Git, Mercurial and Docker. Five apps live,
+      including an e-commerce store with Firebase and Mercado Pago payments. A background in multimedia design and
+      motion for brands like General Motors and Diageo shows in UI detail, animation and performance.
+    </p>
+  </section>
+
+  <section>
+    <h2>Experience</h2>
+
+    <div class="item">
+      <div class="row">
+        <h3>Co-founder &amp; Web Developer <span class="sub">— XamWell (3D printing)</span></h3>
+        <span class="meta">2025 – Present</span>
+      </div>
+      <ul>
+        <li>Built the company's online store end to end with React, TypeScript, Firebase and Mercado Pago.</li>
+        <li>Co-run the business, from product and 3D design to brand and sales.</li>
+      </ul>
+    </div>
+
+    <div class="item">
+      <div class="row">
+        <h3>Animator · AI Researcher &amp; Operator <span class="sub">— South</span></h3>
+        <span class="meta">Jan 2023 – Aug 2025</span>
+      </div>
+      <ul>
+        <li>Contributed to the development of the company website (2023).</li>
+        <li>Wrote JavaScript for After Effects to generate procedural campaign visuals; built ComfyUI node workflows.</li>
+      </ul>
+    </div>
+
+    <div class="item">
+      <div class="row">
+        <h3>Motion Designer &amp; Video Editor <span class="sub">— freelance, agencies and direct clients</span></h3>
+        <span class="meta">3 years</span>
+      </div>
+      <ul>
+        <li>Motion graphics for General Motors, Johnnie Walker, Diageo and Guinness, from brief to delivery.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Projects</h2>
+
+    <div class="item">
+      <div class="row">
+        <h3>XamWell <span class="sub">— online store for my 3D printing company</span></h3>
+        <span class="links"><a href="https://tomypowell-xamwell.vercel.app">Live</a> · <a href="https://github.com/Wopell/XamWell">github.com/Wopell/XamWell</a></span>
+      </div>
+      <ul>
+        <li>Product catalog, user accounts, custom-order form and Mercado Pago Checkout Pro payments.</li>
+      </ul>
+      <p class="stack"><b>Stack:</b> React, TypeScript, Vite, Tailwind CSS, Firebase (Firestore), Mercado Pago, Formspree</p>
+    </div>
+
+    <div class="item">
+      <div class="row">
+        <h3>ARKVA <span class="sub">— website for a fictional architecture studio (concept)</span></h3>
+        <span class="links"><a href="https://tomypowell-arkva.vercel.app">Live · tomypowell-arkva.vercel.app</a></span>
+      </div>
+      <ul>
+        <li>Filterable project gallery with detail modals and a cost calculator that pre-fills the contact form.</li>
+      </ul>
+      <p class="stack"><b>Stack:</b> React 19, TypeScript, Vite, Tailwind CSS, Motion</p>
+    </div>
+
+    <div class="item">
+      <div class="row">
+        <h3>Wopell <span class="sub">— motion &amp; 3D portfolio site</span></h3>
+        <span class="links"><a href="https://tomypowell.vercel.app/motion">Live</a> · <a href="https://github.com/Wopell/Portfolio-Web">github.com/Wopell/Portfolio-Web</a></span>
+      </div>
+      <ul>
+        <li>WebGL2 shader planet whose orbits filter the gallery, GSAP ScrollTrigger scenes and lazy-loaded video loops.</li>
+      </ul>
+      <p class="stack"><b>Stack:</b> React 19, TypeScript, Vite, Tailwind CSS, GSAP, WebGL2, d3-geo, Vercel</p>
+    </div>
+
+    <div class="item">
+      <div class="row">
+        <h3>Reset Portfolio <span class="sub">— thesis project, Escuela Da Vinci</span></h3>
+        <span class="links"><a href="https://tomypowell-reset-portfolio.vercel.app">Live</a> · <a href="https://github.com/Wopell/Reset-Portfolio">github.com/Wopell/Reset-Portfolio</a></span>
+      </div>
+      <ul>
+        <li>Magnetic scroll, a 149-frame scroll-driven image sequence, physics-based UI and ES/EN internationalization.</li>
+      </ul>
+      <p class="stack"><b>Stack:</b> React, TypeScript, Vite, Motion, Matter.js</p>
+    </div>
+
+    <div class="item">
+      <div class="row">
+        <h3>Aura Web <span class="sub">— multi-page web app, university project</span></h3>
+        <span class="links"><a href="https://tomypowell-aura-web.vercel.app">Live</a> · <a href="https://github.com/Wopell/Aura-web">github.com/Wopell/Aura-web</a></span>
+      </div>
+      <ul>
+        <li>Twelve routes with React Router (nine pages plus three legal pages), page transitions and a bilingual (EN/ES) content layer built with React Context.</li>
+      </ul>
+      <p class="stack"><b>Stack:</b> React, React Router, TypeScript, Tailwind CSS, Motion</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Education</h2>
+    <div class="item">
+      <div class="row">
+        <h3>Multimedia Design <span class="sub">— Escuela Da Vinci, Argentina</span></h3>
+        <span class="meta">2022 – 2026</span>
+      </div>
+      <ul>
+        <li>Graduated Aug 2026 with a 9.45/10 average (official degree in process). JavaScript, SQL, PHP; React thesis.</li>
+        <li>Courses: freeCodeCamp Frontend · Coddy Frontend Developer · Junior Achievement (Web Dev) · Google Skills</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Technical skills</h2>
+    <dl class="skills">
+      <dt>Frontend</dt>
+      <dd>React, Next.js, TypeScript, JavaScript (ES6+), React Router, Tailwind CSS, HTML5, CSS3, GSAP (ScrollTrigger), Motion, WebGL</dd>
+      <dt>Backend &amp; data</dt>
+      <dd>Node.js, Express.js, REST APIs, npm &amp; node_modules, Firebase (Firestore), SQL, PHP</dd>
+      <dt>Deploy &amp; tooling</dt>
+      <dd>Vercel, Netlify, Docker, Git &amp; GitHub, Mercurial, Vite</dd>
+      <dt>AI-assisted dev</dt>
+      <dd>Claude, OpenCode, Antigravity — to speed up iteration</dd>
+      <dt>Languages</dt>
+      <dd>Spanish (native) · English (B2+) · Japanese (basic)</dd>
+    </dl>
+  </section>
+
+</body>
+</html>
