@@ -13,7 +13,7 @@ import { asset } from '../lib/asset';
 import { readDataMode, worksFor, WORST_EMAIL } from './worst-case';
 import YOUTUBE from './youtube-works.json';
 
-export type WorkKind = 'Animación' | '3D' | 'IA' | 'Post' | 'Reel' | 'Video';
+export type WorkKind = 'Web' | 'Animation' | '3D' | 'AI' | 'Post' | 'Reel' | 'Video';
 
 export interface Work {
   id: string;
@@ -38,10 +38,83 @@ export interface Work {
   url?: string;
 }
 
+/** category of every non-web piece (videos): one planet circle / chip, never in «Web projects» */
+export const MOTION_CATEGORY = 'cat-motion';
+
+/* Web projects come first: they are the portfolio. Screenshots of the live sites;
+   `url` opens the live deployment from the project card. */
+const WEB_WORKS: Work[] = [
+  {
+    id: 'web-xamwell',
+    client: 'XamWell',
+    title: 'Online store',
+    kind: 'Web',
+    image: '/works/web-xamwell-0.webp',
+    loop: '',
+    ratio: '16/9',
+    format: 'React · TypeScript · Firebase · Mercado Pago',
+    duration: '',
+    categoryId: 'cat-ecommerce',
+    url: 'https://tomypowell-xamwell.vercel.app',
+  },
+  {
+    id: 'web-arkva',
+    client: 'ARKVA',
+    title: 'Studio website (concept)',
+    kind: 'Web',
+    image: '/works/web-arkva-0.webp',
+    loop: '',
+    ratio: '16/9',
+    format: 'React 19 · TypeScript · Tailwind CSS · Motion',
+    duration: '',
+    categoryId: 'cat-webapp',
+    url: 'https://tomypowell-arkva.vercel.app',
+  },
+  {
+    id: 'web-planet',
+    client: 'Wopell',
+    title: 'WebGL portfolio',
+    kind: 'Web',
+    image: '/works/web-planet-0.webp',
+    loop: '',
+    ratio: '16/9',
+    format: 'React 19 · TypeScript · GSAP · WebGL2',
+    duration: '',
+    categoryId: 'cat-interactive',
+    url: 'https://github.com/Wopell/Portfolio-Web',
+  },
+  {
+    id: 'web-reset',
+    client: 'Reset Studio',
+    title: 'Interactive portfolio',
+    kind: 'Web',
+    image: '/works/web-reset-0.webp',
+    loop: '',
+    ratio: '16/9',
+    format: 'React · TypeScript · Motion · Matter.js',
+    duration: '',
+    categoryId: 'cat-interactive',
+    url: 'https://tomypowell-reset-portfolio.vercel.app',
+  },
+  {
+    id: 'web-aura',
+    client: 'Aura',
+    title: 'Multi-page web app',
+    kind: 'Web',
+    image: '/works/web-aura-0.webp',
+    loop: '',
+    ratio: '16/9',
+    format: 'React Router · TypeScript · Tailwind CSS',
+    duration: '',
+    categoryId: 'cat-webapp',
+    url: 'https://tomypowell-aura-web.vercel.app',
+  },
+];
+
 const DEMO_WORKS: Work[] = [
   {
     id: 'arcane',
-    client: 'Proyecto personal',
+    client: 'Personal project',
     title: 'Arcane',
     kind: '3D',
     image: '/works/arcane-0.webp',
@@ -57,7 +130,7 @@ const DEMO_WORKS: Work[] = [
     id: 'salta-promo',
     client: 'Salta Cautiva',
     title: 'Promo Cautivaaante',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/salta-promo-0.webp',
     loop: '/works/loops/salta-promo.mp4',
     ratio: '16/9',
@@ -70,7 +143,7 @@ const DEMO_WORKS: Work[] = [
     id: 'betterfly',
     client: 'Betterfly',
     title: 'Kickoff 25',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/betterfly-0.webp',
     loop: '/works/loops/betterfly.mp4',
     ratio: '16/9',
@@ -96,7 +169,7 @@ const DEMO_WORKS: Work[] = [
     id: 'buen-dolar',
     client: 'Buen Dólar',
     title: 'Invertí en propósitos',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/buen-dolar-0.webp',
     loop: '/works/loops/buen-dolar.mp4',
     ratio: '16/9',
@@ -109,7 +182,7 @@ const DEMO_WORKS: Work[] = [
     id: 'salta-negra',
     client: 'Salta Cautiva',
     title: 'Negra — Pre-roll',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/salta-negra-0.webp',
     loop: '/works/loops/salta-negra.mp4',
     ratio: '16/9',
@@ -135,7 +208,7 @@ const DEMO_WORKS: Work[] = [
     id: 'master-metrics',
     client: 'Master Metrics',
     title: 'Lanzamiento',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/master-metrics-0.webp',
     loop: '/works/loops/master-metrics.mp4',
     ratio: '16/9',
@@ -162,7 +235,7 @@ const DEMO_WORKS: Work[] = [
     id: 'banco-macro',
     client: 'Banco Macro',
     title: 'BancoChat',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/banco-macro-0.webp',
     loop: '/works/loops/banco-macro.mp4',
     ratio: '16/9',
@@ -175,7 +248,7 @@ const DEMO_WORKS: Work[] = [
     id: 'south-ia',
     client: 'South',
     title: 'Cargando IA',
-    kind: 'IA',
+    kind: 'AI',
     image: '/works/south-ia-0.webp',
     loop: '/works/loops/south-ia.mp4',
     ratio: '16/9',
@@ -190,7 +263,7 @@ const DEMO_WORKS: Work[] = [
     id: 'negra-organico',
     client: 'Salta Cautiva',
     title: 'Negra — Orgánico',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/negra-organico-0.webp',
     loop: '/works/loops/negra-organico.mp4',
     ratio: '9/16',
@@ -202,7 +275,7 @@ const DEMO_WORKS: Work[] = [
     id: 'ipa-ilustrado',
     client: 'Salta Cautiva',
     title: 'IPA ilustrado',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/ipa-ilustrado-0.webp',
     loop: '/works/loops/ipa-ilustrado.mp4',
     ratio: '9/16',
@@ -214,7 +287,7 @@ const DEMO_WORKS: Work[] = [
     id: 'relaunch-credenciales',
     client: 'Salta Cautiva',
     title: 'Relaunch credenciales',
-    kind: 'Animación',
+    kind: 'Animation',
     image: '/works/relaunch-credenciales-0.webp',
     loop: '/works/loops/relaunch-credenciales.mp4',
     ratio: '9/16',
@@ -231,8 +304,11 @@ const DEV_MODE = import.meta.env.DEV ? readDataMode() : null;
 /* los del canal que no están arriba, del más nuevo al más viejo */
 const fromYoutube = (YOUTUBE as Work[]).filter((y) => !DEMO_WORKS.some((w) => w.youtubeId === y.youtubeId));
 const REAL_WORKS: Work[] = [
-  ...DEMO_WORKS.map((w) => (w.youtubeId ? { ...w, url: `https://www.youtube.com/watch?v=${w.youtubeId}` } : w)),
-  ...fromYoutube,
+  ...WEB_WORKS,
+  ...[
+    ...DEMO_WORKS.map((w) => (w.youtubeId ? { ...w, url: `https://www.youtube.com/watch?v=${w.youtubeId}` } : w)),
+    ...fromYoutube,
+  ].map((w) => ({ ...w, categoryId: MOTION_CATEGORY })),
 ].map((w) => ({ ...w, image: asset(w.image), loop: w.loop && asset(w.loop) }));
 
 export const WORKS: Work[] = DEV_MODE ? worksFor(DEV_MODE, REAL_WORKS) : REAL_WORKS;
@@ -245,11 +321,11 @@ export const CONTACT_EMAIL = DEV_MODE === 'worst' ? WORST_EMAIL : 'tomy.wopell@g
  * planeta: al hacer clic en uno, la grilla se filtra por esa categoría.
  */
 export const FILTERS = [
-  { id: 'all', label: 'Todo' },
-  { id: 'category-animation', label: 'Animación', planet: '001' },
-  { id: 'category-3d-art', label: '3D', planet: '002' },
-  { id: 'category-ia', label: 'IA', planet: '003' },
-  { id: 'category-post-production', label: 'Post', planet: '004' },
+  { id: 'all', label: 'Web projects' },
+  { id: 'cat-ecommerce', label: 'E-commerce', planet: '001' },
+  { id: 'cat-interactive', label: 'Interactive', planet: '002' },
+  { id: 'cat-webapp', label: 'Web apps', planet: '003' },
+  { id: MOTION_CATEGORY, label: 'Motion', planet: '004' },
 ] as const;
 
 export type FilterId = (typeof FILTERS)[number]['id'];

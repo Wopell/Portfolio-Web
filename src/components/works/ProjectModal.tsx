@@ -118,7 +118,7 @@ export const ProjectModal: React.FC<{
 
   if (!rendered) return null;
   // datos incompletos: sin título vacío ni separadores huérfanos
-  const title = rendered.title.trim() || 'Sin título';
+  const title = rendered.title.trim() || 'Untitled';
   const vertical = rendered.ratio === '9/16';
   const square = rendered.ratio === '1/1';
   const meta = [rendered.client, rendered.tag, rendered.year].map((s) => (s ?? '').trim()).filter(Boolean);
@@ -128,7 +128,7 @@ export const ProjectModal: React.FC<{
       ref={rootRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Proyecto ${title}`}
+      aria-label={`Project ${title}`}
       className="fixed inset-0 z-[120] flex items-center justify-center p-4 md:p-8 bg-[#191510]/85 backdrop-blur-xl opacity-0"
       onClick={close}
     >
@@ -142,7 +142,7 @@ export const ProjectModal: React.FC<{
           data-modal-close
           onClick={close}
           className="absolute top-4 right-4 z-30 w-11 h-11 flex items-center justify-center rounded-full bg-[#191510]/60 text-white hover:bg-white hover:text-[#191510] transition-colors duration-200 ease-[ease] shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
-          aria-label="Cerrar modal"
+          aria-label="Close"
         >
           <X size={18} />
         </button>
@@ -186,7 +186,7 @@ export const ProjectModal: React.FC<{
             (playing ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${rendered.youtubeId}?autoplay=1&rel=0&playsinline=1`}
-                title={`${title} en YouTube`}
+                title={`${title} on YouTube`}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
                 className="absolute inset-0 z-20 w-full h-full border-0"
@@ -195,7 +195,7 @@ export const ProjectModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setPlaying(true)}
-                aria-label={`Reproducir ${title}`}
+                aria-label={`Play ${title}`}
                 className="group absolute inset-0 z-10 flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-white focus-visible:-outline-offset-4"
               >
                 <span className="flex items-center justify-center w-16 h-16 rounded-full bg-[#f2efe6] text-[#191510] shadow-lg transition-[scale,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-white group-hover:scale-[1.04] group-active:scale-[0.97]">
@@ -226,7 +226,7 @@ export const ProjectModal: React.FC<{
               className="inline-flex items-center gap-1.5 mt-4 min-h-[44px] text-[0.875rem] font-semibold uppercase tracking-[0.08em] text-[#f2efe6]/70 hover:text-white underline-offset-4 hover:underline transition-colors duration-200 ease-[ease] focus-visible:outline-2 focus-visible:outline-white"
               style={{ fontFamily: 'var(--arch-sans)' }}
             >
-              Ver en YouTube
+              {rendered.url.includes('youtube.com') ? 'Watch on YouTube' : rendered.url.includes('github.com') ? 'View code on GitHub' : 'Visit live site'}
               <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           )}
