@@ -45,7 +45,7 @@ export const WORKS = [
   {
     id: 'work-1',
     categoryNumber: '001',
-    title: '001 Animation',
+    title: '001 E-commerce',
     src: resolveWorkSrc(1),
     placeholder: asset('/previews/placeholder-1.svg'),
     url: '#selected-projects',
@@ -53,7 +53,7 @@ export const WORKS = [
   {
     id: 'work-2',
     categoryNumber: '002',
-    title: '002 3D Art',
+    title: '002 Interactive',
     src: resolveWorkSrc(2),
     placeholder: asset('/previews/placeholder-2.svg'),
     url: '#selected-projects',
@@ -61,7 +61,7 @@ export const WORKS = [
   {
     id: 'work-3',
     categoryNumber: '003',
-    title: '003 IA',
+    title: '003 Web apps',
     src: resolveWorkSrc(3),
     placeholder: asset('/previews/placeholder-3.svg'),
     url: '#selected-projects',
@@ -69,7 +69,7 @@ export const WORKS = [
   {
     id: 'work-4',
     categoryNumber: '004',
-    title: '004 Post Production',
+    title: '004 Motion',
     src: resolveWorkSrc(4),
     placeholder: asset('/previews/placeholder-4.svg'),
     url: '#selected-projects',

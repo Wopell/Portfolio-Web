@@ -2749,7 +2749,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
           ref: (el: HTMLElement | null) => {
             circleRefs.current[idx] = el;
           },
-          'aria-label': `Ver trabajos de ${name}`,
+          'aria-label': `See ${name} projects`,
           // hover solo con mouse: en touch el tap dejaba el círculo agrandado y el
           // título pegado (el tap igual filtra y baja a la grilla)
           onPointerEnter: (e: React.PointerEvent) => e.pointerType === 'mouse' && handleCircleMouseEnter(idx),

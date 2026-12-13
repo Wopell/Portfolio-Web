@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../lib/gsap';
-import { FILTERS, FILTER_EVENT, FilterId, WORKS, Work } from '../../data/display-works';
+import { FILTERS, FILTER_EVENT, FilterId, MOTION_CATEGORY, WORKS, Work } from '../../data/display-works';
 import './hub.css';
 
 /**
@@ -10,8 +10,13 @@ import './hub.css';
  * ficha. Los filtros (y los círculos del planeta) recortan la galería.
  */
 
-/* orden editorial: reel y piezas de cliente primero, verticales repartidas */
+/* editorial order: web projects first, then the motion pieces (only under «Motion») */
 const ORDER = [
+  'web-xamwell',
+  'web-arkva',
+  'web-planet',
+  'web-reset',
+  'web-aura',
   'reel',
   'betterfly',
   'negra-organico',
@@ -37,7 +42,7 @@ const SORTED: Work[] = [...WORKS].sort((a, b) => rank(a.id) - rank(b.id));
 const STAGGER = [0, 60, 110, 150, 185, 215, 245, 275];
 
 /* datos incompletos: nunca un título vacío ni separadores huérfanos */
-const titleOf = (w: Work) => w.title.trim() || 'Sin título';
+const titleOf = (w: Work) => w.title.trim() || 'Untitled';
 const nameOf = (w: Work) => [w.client.trim(), titleOf(w)].filter(Boolean).join(' — ');
 
 /* póster en miniatura (public/works/thumbs) con el original como alternativa */
@@ -97,7 +102,7 @@ const Card: React.FC<{ work: Work; n: number; onOpen: (w: Work) => void }> = ({ 
   const video = useLoop(work.loop);
   return (
     <li style={{ '--d': `${STAGGER[Math.min(n, STAGGER.length - 1)]}ms` } as React.CSSProperties}>
-      <button type="button" className="hub-card" aria-label={`${nameOf(work)}. Ver proyecto`} onClick={() => onOpen(work)}>
+      <button type="button" className="hub-card" aria-label={`${nameOf(work)}. View project`} onClick={() => onOpen(work)}>
         <span className="hub-card__media" style={{ aspectRatio: work.ratio }}>
           <img
             src={thumbOf(work.image)}
@@ -133,7 +138,7 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
   const cols = useColumns();
 
   const visible = useMemo(
-    () => (filter === 'all' ? SORTED : SORTED.filter((w) => w.categoryId === filter)),
+    () => (filter === 'all' ? SORTED.filter((w) => w.categoryId !== MOTION_CATEGORY) : SORTED.filter((w) => w.categoryId === filter)),
     [filter]
   );
   const columns = useMemo(() => distribute(visible, cols), [visible, cols]);
@@ -163,18 +168,18 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
     <section id="selected-projects" data-section="works" aria-labelledby="works-title" className="hub">
       <div className="hub__inner">
         <h2 id="works-title" className="sr-only">
-          Trabajos
+          Projects
         </h2>
 
         {SORTED.length === 0 ? (
           // sin piezas publicadas: un aviso (antes la página se caía)
           <div className="hub__empty">
-            <p className="hub__title">Pronto, trabajos nuevos.</p>
-            <p className="hub__specs">Mientras tanto, escribime: el contacto está al final.</p>
+            <p className="hub__title">New projects coming soon.</p>
+            <p className="hub__specs">Meanwhile, get in touch: contact details are at the end.</p>
           </div>
         ) : (
           <>
-            <div className="hub__filters" role="group" aria-label="Filtrar trabajos">
+            <div className="hub__filters" role="group" aria-label="Filter projects">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
@@ -194,9 +199,9 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
 
             {visible.length === 0 ? (
               <div className="hub__none">
-                <p>Todavía no hay piezas de {filterLabel}.</p>
+                <p>No {filterLabel} projects yet.</p>
                 <button type="button" className="arch-btn" onClick={() => applyFilter('all')}>
-                  Ver todo
+                  Show all
                 </button>
               </div>
             ) : (

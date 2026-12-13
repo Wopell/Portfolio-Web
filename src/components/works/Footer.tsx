@@ -8,7 +8,7 @@ import './display.css';
  */
 export const Footer: React.FC = () => (
   <footer className="foot">
-    <p className="foot__label">Clientes</p>
+    <p className="foot__label">Brands I’ve worked with</p>
     <ClientsLine />
     <div className="foot__inner">
       <div className="foot__bar">

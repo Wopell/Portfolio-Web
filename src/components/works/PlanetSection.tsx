@@ -298,7 +298,7 @@ export const PlanetSection: React.FC = () => {
   return (
     <section
       data-section="planet"
-      aria-label="Presentación interactiva del portafolio"
+      aria-label="Interactive project overview"
       className="relative w-full overflow-visible pt-[128px] pb-[24px] sm:pt-[200px] sm:pb-[56px] lg:pt-[250px] lg:pb-[96px]"
       style={{
         isolation: 'isolate',

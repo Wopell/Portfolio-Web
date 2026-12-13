@@ -96,9 +96,9 @@ function ArcaneLoop() {
         loop
         playsInline
         preload="none"
-        aria-label="Loop del proyecto personal Arcane: una ciudad de noche bajo la luna"
+        aria-label="Loop from Arcane, a personal 3D project: a city at night under the moon"
       />
-      <figcaption>[ Arcane · proyecto personal, Escuela Da Vinci ]</figcaption>
+      <figcaption>[ Arcane · personal project, Escuela Da Vinci ]</figcaption>
     </figure>
   );
 }
@@ -114,21 +114,21 @@ export default function About() {
             src={asset('/about/portada.webp')}
             width={1024}
             height={1024}
-            alt="Tomy Powell en blanco y negro, sentado con la laptop frente a una persiana metálica, con un círculo amarillo detrás de la cabeza y la frase «This is me right now»"
+            alt="Tomy Powell in black and white, sitting with a laptop in front of a metal shutter, a yellow circle behind the head and the words “This is me right now”"
             decoding="async"
           />
         </figure>
         <div className="ab__cover-text">
           <div className="ab__meta">
             <p>
-              Artista multimedial
+              Frontend developer
               <br />
-              Motion · 3D · IA · Post
+              React · Next.js · Node.js
             </p>
             <p>
               Buenos Aires, AR
               <br />
-              34.60° S · 58.38° O
+              34.60° S · 58.38° W
             </p>
           </div>
           <h2 id="about-title" className="ab__title">
@@ -136,11 +136,11 @@ export default function About() {
             <span>Powell</span>
           </h2>
           <div className="ab__intro">
-            <p className="ab__tag">[ Sobre mí ]</p>
+            <p className="ab__tag">[ About ]</p>
             <p className="ab__intro-text">
-              Diseñador multimedial y motion grapher con 3 años de experiencia para agencias y marcas globales. Me
-              especializo en motion graphics 2D, modelado y escultura 3D, y dirección de arte con flujos de IA.
-              Curioso, autodidacta y cómodo llevando proyectos de punta a punta.
+              Frontend developer building web apps end to end: React, Next.js and TypeScript on the front, Node.js and
+              Express on the back, deployed on Vercel. Comfortable with npm, Git, Mercurial and Docker. A background in
+              multimedia design means I care about UI detail and motion.
             </p>
           </div>
         </div>
@@ -153,13 +153,13 @@ export default function About() {
           <h3 id="ab-char" className="ab__char-name">
             Wopell
           </h3>
-          <p className="ab__char-class">Artista multimedial · cofundador de XamWell</p>
-          <p className="ab__char-quote">«Me mueven la belleza, la física y la curiosidad.»</p>
+          <p className="ab__char-class">Frontend developer · co-founder of XamWell</p>
+          <p className="ab__char-quote">“Driven by beauty, physics and curiosity.”</p>
           {(TECHNICAL.length > 0 || SOFT.length > 0) && (
             <div className="ab__abilities">
               {TECHNICAL.length > 0 && (
                 <div>
-                  <p className="ab__sub">Habilidades técnicas</p>
+                  <p className="ab__sub">Technical skills</p>
                   <ul>
                     {TECHNICAL.map((s) => (
                       <li key={s}>{s}</li>
@@ -169,7 +169,7 @@ export default function About() {
               )}
               {SOFT.length > 0 && (
                 <div>
-                  <p className="ab__sub">Habilidades blandas</p>
+                  <p className="ab__sub">Soft skills</p>
                   <ul>
                     {SOFT.map((s) => (
                       <li key={s}>{s}</li>
@@ -187,7 +187,7 @@ export default function About() {
             src={asset('/about/personaje.webp')}
             width={749}
             height={1400}
-            alt="Wopell, el personaje dibujado de Tomy: anteojos dorados, remera gris, mochila y pantalón negro"
+            alt="Wopell, Tomy’s drawn character: gold glasses, grey T-shirt, backpack and black trousers"
             loading="lazy"
             decoding="async"
           />
@@ -195,7 +195,7 @@ export default function About() {
 
         {SOFTWARE_GROUPS.length > 0 && (
         <div className="ab__inv" data-fill>
-          <p className="ab__tag">[ Software ]</p>
+          <p className="ab__tag">[ Stack ]</p>
           {SOFTWARE_GROUPS.map((g) => (
             <div key={g.name} className="ab__inv-group">
               <p className="ab__sub">{g.name}</p>
@@ -208,7 +208,7 @@ export default function About() {
               </ul>
             </div>
           ))}
-          <p className="ab__note">Niveles de 0 a 100, según mi propia evaluación.</p>
+          <p className="ab__note">Levels from 0 to 100, self-assessed.</p>
         </div>
         )}
       </section>
@@ -243,9 +243,9 @@ export default function About() {
           </div>
         )}
         <div className="ab__hist-body">
-          <p className="ab__tag">[ Experiencia ]</p>
+          <p className="ab__tag">[ Experience ]</p>
           <h3 id="ab-hist" className="ab__h">
-            Dónde estuve
+            Where I’ve worked
           </h3>
           <ol className="ab__log">
             {LOG.map((e) => (
@@ -264,15 +264,15 @@ export default function About() {
       {/* ── 4. intereses (banda marrón) ── */}
       <section className="ab__quest" aria-labelledby="ab-quest">
         <div className="ab__quest-copy">
-          <p className="ab__tag">[ Intereses ]</p>
+          <p className="ab__tag">[ Interests ]</p>
           <h3 id="ab-quest" className="ab__quest-text" data-reveal>
-            Mi meta: trabajar algún día en estudios como Fortiche, llevando el motion estilizado y la pintura a mano al
-            digital.
+            My goal: build web products where solid engineering and great UI motion meet, from the API to the last
+            pixel.
           </h3>
         </div>
         <ArcaneLoop />
         {TAGS.length > 0 && (
-          <ul className="ab__tags" aria-label="Intereses y hobbies">
+          <ul className="ab__tags" aria-label="Interests and hobbies">
             {TAGS.map((t) => (
               <li key={t}>{`[ ${t} ]`}</li>
             ))}
@@ -283,9 +283,9 @@ export default function About() {
       {/* ── 5. logros ── */}
       {ACHIEVEMENTS.length > 0 && (
       <section className="ab__extras" aria-labelledby="ab-logros">
-        <p className="ab__tag">[ Logros ]</p>
+        <p className="ab__tag">[ Milestones ]</p>
         <h3 id="ab-logros" className="ab__h">
-          Hitos
+          Highlights
         </h3>
         <ul className="ab__achv">
           {ACHIEVEMENTS.map((a, i) => (
@@ -301,7 +301,7 @@ export default function About() {
       {/* ── 6. contacto ── */}
       <section className="ab__contact" aria-labelledby="ab-contact">
         <h3 id="ab-contact" className="ab__tag">
-          [ Hablemos ]
+          [ Let’s talk ]
         </h3>
         <ul className="ab__channels">
           {CHANNELS.map((c) => (
