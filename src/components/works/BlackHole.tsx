@@ -11,7 +11,8 @@ import './blackhole.css';
  *     crece hasta ocupar toda la base; se ven sus paredes en perspectiva.
  *  3. Barrido en 3D: el fondo del pozo, que ya llena la pantalla, es una losa
  *     negra con espesor. Bascula desde su borde de arriba hacia el fondo (en
- *     perspectiva, se ve su canto) y debajo aparece la galería, que ya estaba ahí.
+ *     perspectiva, se ve su canto) y por abajo sube la galería: entra recién
+ *     cuando la losa empieza a irse, nunca antes (ver margin-bottom en el CSS).
  * Atado al scroll (scrub). Con reduced-motion queda el piso quieto en isométrico.
  */
 
@@ -25,6 +26,7 @@ export const BlackHole: React.FC = () => {
   const slabRef = useRef<HTMLDivElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
   const fogRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -34,14 +36,23 @@ export const BlackHole: React.FC = () => {
     const slab = slabRef.current;
     const shade = shadeRef.current;
     const fog = fogRef.current;
-    if (!root || !tilt || !spin || !word || !slab || !shade || !fog || prefersReducedMotion()) return;
+    const back = backRef.current;
+    if (!root || !tilt || !spin || !word || !slab || !shade || !fog || !back || prefersReducedMotion()) return;
     const letters = [...word.querySelectorAll<HTMLElement>('[data-letter]')];
+    /* la galería (la sección que sigue): oculta hasta que la losa empieza a irse.
+       El scrub va unos cuadros detrás del scroll, así que en una bajada rápida la
+       galería puede quedar debajo de la escena antes de tiempo; si la escena no
+       llega a pintarse entera, no tiene que verse nada de la galería por el hueco.
+       Solo opacidad (no visibility): sigue en el orden de Tab y para lectores de
+       pantalla; al enfocarla, el navegador baja y la línea de tiempo la muestra */
+    const gallery = root.nextElementSibling as HTMLElement | null;
 
     const ctx = gsap.context(() => {
       // punto de partida explícito (el mismo que el CSS): isométrico
       gsap.set(tilt, { rotationX: 58, scale: 1, y: 0 });
       gsap.set(spin, { rotation: 45 });
-      gsap.set([slab, shade], { autoAlpha: 0 });
+      gsap.set([slab, shade, back], { autoAlpha: 0 });
+      if (gallery) gsap.set(gallery, { opacity: 0 });
       gsap.set(slab, { rotationX: 0 });
 
       /* las letras caen al centro de la boca del pozo (el origen de la escena,
@@ -79,10 +90,14 @@ export const BlackHole: React.FC = () => {
       tl.to(spin, { rotation: 0, ease: 'power2.inOut', duration: 0.24 }, 0.34);
       tl.to(tilt, { rotationX: 0, ease: 'power2.inOut', duration: 0.24 }, 0.34);
       tl.to(tilt, { scale: fill, ease: 'power2.in', duration: 0.22 }, 0.38);
+      // detrás del pozo, el mismo oscuro: tapa cualquier parte de la escena que
+      // el navegador no llegue a pintar mientras crece (oscuro sobre oscuro)
+      tl.to(back, { autoAlpha: 1, duration: 0.1 }, 0.48);
 
       // el fondo del pozo pasa a ser la losa (oscuro sobre oscuro: el cambio no se nota)
       tl.to([slab, shade], { autoAlpha: 1, duration: 0.04 }, 0.6);
-      tl.set(tilt, { autoAlpha: 0 }, 0.64);
+      tl.set([tilt, back], { autoAlpha: 0 }, 0.64);
+      if (gallery) tl.set(gallery, { opacity: 1 }, 0.64);
 
       // 3. barrido en 3D: la losa bascula hacia el fondo desde su borde de arriba;
       //    debajo, la galería se aclara a medida que la losa se va
@@ -100,6 +115,7 @@ export const BlackHole: React.FC = () => {
   return (
     <section ref={rootRef} className="bh" aria-hidden="true">
       <div className="bh__stage">
+        <div ref={backRef} className="bh__back" />
         {/* la escena 3D: tilt (rotateX, escala, y) ▸ spin (rotateZ) ▸ piso + pozo */}
         <div ref={tiltRef} className="bh__world">
           <div ref={spinRef} className="bh__spin">

@@ -1,6 +1,6 @@
 /**
  * blackhole.css — transición planeta → trabajos en 3D (BlackHole.tsx).
- * Escenario fijo (sticky) sobre el comienzo de la galería. La escena es un piso
+ * Escenario fijo (sticky); la galería asoma por abajo al final. La escena es un piso
  * de papel en perspectiva con un pozo cuadrado real (cuatro paños alrededor del
  * hueco + cuatro paredes + fondo), todo en un mismo contexto 3D.
  */
@@ -9,9 +9,11 @@
   position: relative;
   z-index: 2;
   height: 260vh;
-  /* la galería empieza una pantalla antes de que termine el recorrido: queda
-     debajo de la escena y aparece cuando el piso se va */
-  margin-bottom: -100vh;
+  /* la galería se monta media pantalla sobre el final del recorrido: asoma por
+     abajo recién cuando la losa empieza a bascular (68 % del recorrido), nunca
+     antes. Así no hay galería detrás del pozo mientras la escena todavía está.
+     (260 − 100) × (1 − 0,68) ≈ 51vh → 50vh */
+  margin-bottom: -50vh;
   pointer-events: none;
   --h: min(19vw, 230px); /* lado de la boca del pozo */
   --d: calc(var(--h) * 1.5); /* profundidad del pozo */
@@ -31,6 +33,17 @@
   overflow: hidden;
   perspective: 900px;
   perspective-origin: 50% 38%;
+}
+
+/* fondo oscuro detrás del pozo mientras llena la pantalla: si el navegador no
+   llega a pintar parte de la escena (está escalada ×11 y se mueve con el
+   scroll), por el hueco se ve este oscuro y no lo que hay detrás */
+.bh__back {
+  position: absolute;
+  inset: 0;
+  background: #0a0807;
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* origen de la escena: el centro de la boca del pozo */
@@ -238,6 +251,7 @@
   .bh {
     --h: 34vw;
     height: 240vh;
+    margin-bottom: -44vh; /* (240 − 100) × (1 − 0,68) ≈ 45vh */
   }
 }
 
