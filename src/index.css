@@ -266,6 +266,10 @@
   --z-category-overlay: 70;
   --z-nav: 100;
 
+  /* las dos curvas del sitio (las mismas que EASE.ui y EASE.move en lib/gsap.ts) */
+  --arch-ease: cubic-bezier(0.23, 1, 0.32, 1); /* ease-out fuerte: todo lo que entra o sale */
+  --arch-move: cubic-bezier(0.77, 0, 0.175, 1); /* ease-in-out fuerte: lo que se mueve de A a B a la vista */
+
   /* Warm paper tone sampled from the approved references (avg of 5 points) */
   --color-paper: #f2efe6;
 }
@@ -290,7 +294,8 @@
 
 @layer base {
   body {
-    @apply bg-black text-white selection:bg-white/20 overflow-x-hidden;
+    /* el papel del sitio: es lo primero que se ve mientras carga, y lo que asoma si la página rebota */
+    @apply bg-[var(--color-paper)] text-white selection:bg-white/20 overflow-x-hidden;
     font-family: var(--font-sans);
   }
 }
@@ -338,29 +343,6 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
 }
 
-/* From the extracted index.css animation & utility definitions */
-@keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.animate-spin-slow {
-  animation: spin-slow 20s linear infinite;
-}
-
-@keyframes marquee {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-33.3333%); }
-}
-
-.animate-marquee {
-  animation: marquee 120s linear infinite;
-}
-
-.animate-marquee-slow {
-  animation: marquee 300s linear infinite;
-}
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -370,33 +352,9 @@
   scrollbar-width: none;
 }
 
-@keyframes scan {
-  0% { top: 0; opacity: 0; }
-  5% { opacity: 1; }
-  95% { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
-}
-
-.animate-scan {
-  animation: scan 3s linear infinite;
-}
-
-@keyframes bounce-slow {
-  0%, 100% { transform: translateY(-3px); }
-  50% { transform: translateY(0); }
-}
-
-.animate-bounce-slow {
-  animation: bounce-slow 4s ease-in-out infinite;
-}
-
 .text-outline {
   -webkit-text-stroke: 1px rgba(255, 255, 255, 0.3);
   color: transparent;
-}
-
-.glass-pill {
-  @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-full px-6 py-2 transition-all duration-500 shadow-[0_8px_32px_rgba(0,0,0,0.3)];
 }
 
 .text-luxury {

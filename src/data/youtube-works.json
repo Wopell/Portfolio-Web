@@ -1,137 +1,381 @@
 [
   {
+    "id": "yt-eyH965rOhs0",
+    "youtubeId": "eyH965rOhs0",
+    "url": "https://www.youtube.com/watch?v=eyH965rOhs0",
+    "published": "2026-12-16T15:54:29+00:00",
+    "origin": "trabajo",
+    "client": "Guinness",
+    "title": "SOG",
+    "kind": "Edición",
+    "categories": [
+      "category-post-production"
+    ],
+    "image": "/works/yt/eyH965rOhs0-0.webp",
+    "frames": [
+      "/works/yt/eyH965rOhs0-1.webp",
+      "/works/yt/eyH965rOhs0-2.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": "0:30"
+  },
+  {
+    "id": "yt-K6phtXPDcH8",
+    "youtubeId": "K6phtXPDcH8",
+    "url": "https://www.youtube.com/watch?v=K6phtXPDcH8",
+    "published": "2026-12-16T15:52:33+00:00",
+    "origin": "trabajo",
+    "client": "Dr. Lantos Lab",
+    "title": "Jornada de Lubricación y Confiabilidad",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/yt/K6phtXPDcH8-0.webp",
+    "frames": [
+      "/works/yt/K6phtXPDcH8-1.webp",
+      "/works/yt/K6phtXPDcH8-2.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": "0:41"
+  },
+  {
+    "id": "yt-fBP_11Tx5BM",
+    "youtubeId": "fBP_11Tx5BM",
+    "url": "https://www.youtube.com/shorts/fBP_11Tx5BM",
+    "published": "2026-12-16T15:50:13+00:00",
+    "origin": "trabajo",
+    "client": "Naldo",
+    "title": "Sedes de tu pasión",
+    "kind": "VFX",
+    "categories": [
+      "category-post-production"
+    ],
+    "image": "/works/yt/fBP_11Tx5BM-0.webp",
+    "frames": [
+      "/works/yt/fBP_11Tx5BM-1.webp",
+      "/works/yt/fBP_11Tx5BM-2.webp"
+    ],
+    "ratio": "9/16",
+    "format": "",
+    "duration": "0:50"
+  },
+  {
+    "id": "yt-UxOEqviCo44",
+    "youtubeId": "UxOEqviCo44",
+    "url": "https://www.youtube.com/watch?v=UxOEqviCo44",
+    "published": "2026-12-16T15:48:47+00:00",
+    "origin": "trabajo",
+    "client": "Naldo",
+    "title": "Sedes de tu pasión",
+    "kind": "VFX",
+    "categories": [
+      "category-post-production"
+    ],
+    "image": "/works/yt/UxOEqviCo44-0.webp",
+    "frames": [
+      "/works/yt/UxOEqviCo44-1.webp",
+      "/works/yt/UxOEqviCo44-2.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": "0:50"
+  },
+  {
+    "id": "yt-SpoDc1mFZ_U",
+    "youtubeId": "SpoDc1mFZ_U",
+    "url": "https://www.youtube.com/watch?v=SpoDc1mFZ_U",
+    "published": "2026-12-16T15:46:21+00:00",
+    "origin": "trabajo",
+    "client": "La Roche-Posay",
+    "title": "Reunión LDB",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/yt/SpoDc1mFZ_U-0.webp",
+    "frames": [
+      "/works/yt/SpoDc1mFZ_U-1.webp",
+      "/works/yt/SpoDc1mFZ_U-2.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": "3:51"
+  },
+  {
+    "id": "yt-iJnMDah4gwE",
+    "youtubeId": "iJnMDah4gwE",
+    "url": "https://www.youtube.com/shorts/iJnMDah4gwE",
+    "published": "2026-12-16T15:44:08+00:00",
+    "origin": "trabajo",
+    "client": "Cremolatti",
+    "title": "Mundial",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/yt/iJnMDah4gwE-0.webp",
+    "frames": [
+      "/works/yt/iJnMDah4gwE-1.webp",
+      "/works/yt/iJnMDah4gwE-2.webp"
+    ],
+    "ratio": "9/16",
+    "format": "",
+    "duration": "0:34"
+  },
+  {
+    "id": "yt-Ajsxla18QfI",
+    "youtubeId": "Ajsxla18QfI",
+    "url": "https://www.youtube.com/watch?v=Ajsxla18QfI",
+    "published": "2026-12-16T15:42:33+00:00",
+    "origin": "trabajo",
+    "client": "Balanz",
+    "title": "Feliz día",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/yt/Ajsxla18QfI-0.webp",
+    "frames": [
+      "/works/yt/Ajsxla18QfI-1.webp",
+      "/works/yt/Ajsxla18QfI-2.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": "0:32"
+  },
+  {
+    "id": "yt-FRHJLqG003U",
+    "youtubeId": "FRHJLqG003U",
+    "url": "https://www.youtube.com/watch?v=FRHJLqG003U",
+    "published": "2026-12-16T15:40:47+00:00",
+    "origin": "trabajo",
+    "client": "Yoy",
+    "title": "ICBC YOY",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/yt/FRHJLqG003U-0.webp",
+    "frames": [
+      "/works/yt/FRHJLqG003U-1.webp",
+      "/works/yt/FRHJLqG003U-2.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": "1:52"
+  },
+  {
+    "id": "yt-UTt8S3hNtB4",
+    "youtubeId": "UTt8S3hNtB4",
+    "url": "https://www.youtube.com/watch?v=UTt8S3hNtB4",
+    "published": "2026-12-16T15:37:42+00:00",
+    "origin": "trabajo",
+    "client": "Footy",
+    "title": "Spot 2024",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/yt/UTt8S3hNtB4-0.webp",
+    "frames": [
+      "/works/yt/UTt8S3hNtB4-1.webp",
+      "/works/yt/UTt8S3hNtB4-2.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": "0:20"
+  },
+  {
     "id": "yt-ZXuLvEllf_Q",
     "youtubeId": "ZXuLvEllf_Q",
     "url": "https://www.youtube.com/watch?v=ZXuLvEllf_Q",
     "published": "2026-11-04T00:22:54+00:00",
-    "client": "Wopell",
-    "title": "Post Producción y Efectos Visuales ll",
-    "kind": "Video",
+    "origin": "universidad",
+    "client": "Escuela Da Vinci",
+    "title": "Post Producción y Efectos Visuales II",
+    "kind": "Post",
+    "categories": [
+      "category-post-production"
+    ],
     "image": "/works/yt/ZXuLvEllf_Q-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/ZXuLvEllf_Q-1.webp",
+      "/works/yt/ZXuLvEllf_Q-2.webp"
+    ],
     "ratio": "16/9",
     "format": "",
-    "duration": "1:00",
-    "categoryId": ""
+    "duration": "1:00"
   },
   {
     "id": "yt-hiIoWgZtKWs",
     "youtubeId": "hiIoWgZtKWs",
     "url": "https://www.youtube.com/shorts/hiIoWgZtKWs",
     "published": "2026-11-04T00:01:17+00:00",
-    "client": "Wopell",
+    "origin": "universidad",
+    "client": "Escuela Da Vinci",
     "title": "Animation practices",
-    "kind": "Video",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
     "image": "/works/yt/hiIoWgZtKWs-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/hiIoWgZtKWs-1.webp",
+      "/works/yt/hiIoWgZtKWs-2.webp"
+    ],
     "ratio": "1/1",
     "format": "",
-    "duration": "0:28",
-    "categoryId": ""
+    "duration": "0:28"
   },
   {
     "id": "yt-JukRP80BqFA",
     "youtubeId": "JukRP80BqFA",
     "url": "https://www.youtube.com/watch?v=JukRP80BqFA",
     "published": "2026-11-03T21:13:10+00:00",
-    "client": "Wopell",
+    "origin": "trabajo",
+    "client": "South",
     "title": "Reel South Empresa",
-    "kind": "Video",
+    "kind": "Reel",
+    "categories": [
+      "category-animation"
+    ],
     "image": "/works/yt/JukRP80BqFA-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/JukRP80BqFA-1.webp",
+      "/works/yt/JukRP80BqFA-2.webp"
+    ],
     "ratio": "16/9",
     "format": "",
-    "duration": "1:13",
-    "categoryId": ""
+    "duration": "1:13"
   },
   {
     "id": "yt--SEsXhdf4zc",
     "youtubeId": "-SEsXhdf4zc",
     "url": "https://www.youtube.com/watch?v=-SEsXhdf4zc",
     "published": "2026-11-03T21:12:33+00:00",
-    "client": "Wopell",
+    "origin": "universidad",
+    "client": "Escuela Da Vinci",
     "title": "TP2 PostPro",
-    "kind": "Video",
+    "kind": "Post",
+    "categories": [
+      "category-post-production"
+    ],
     "image": "/works/yt/-SEsXhdf4zc-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/-SEsXhdf4zc-1.webp",
+      "/works/yt/-SEsXhdf4zc-2.webp"
+    ],
     "ratio": "16/9",
     "format": "",
-    "duration": "0:56",
-    "categoryId": ""
+    "duration": "0:56"
   },
   {
     "id": "yt-Sg0mR9xk6jI",
     "youtubeId": "Sg0mR9xk6jI",
     "url": "https://www.youtube.com/shorts/Sg0mR9xk6jI",
     "published": "2026-11-03T21:10:52+00:00",
-    "client": "Wopell",
+    "origin": "trabajo",
+    "client": "Elemento",
     "title": "Logo Elemento R",
-    "kind": "Video",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
     "image": "/works/yt/Sg0mR9xk6jI-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/Sg0mR9xk6jI-1.webp"
+    ],
     "ratio": "9/16",
     "format": "",
-    "duration": "0:06",
-    "categoryId": ""
+    "duration": "0:06"
   },
   {
     "id": "yt-PCSUEZ2ZALM",
     "youtubeId": "PCSUEZ2ZALM",
     "url": "https://www.youtube.com/watch?v=PCSUEZ2ZALM",
     "published": "2026-11-03T21:10:35+00:00",
-    "client": "Wopell",
+    "origin": "universidad",
+    "client": "Escuela Da Vinci",
     "title": "Parallax practice",
-    "kind": "Video",
+    "kind": "Animación",
+    "categories": [
+      "category-animation",
+      "category-ia"
+    ],
     "image": "/works/yt/PCSUEZ2ZALM-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/PCSUEZ2ZALM-1.webp",
+      "/works/yt/PCSUEZ2ZALM-2.webp"
+    ],
     "ratio": "16/9",
     "format": "",
-    "duration": "1:39",
-    "categoryId": ""
+    "duration": "1:39"
   },
   {
     "id": "yt-xXTcseLZIIg",
     "youtubeId": "xXTcseLZIIg",
     "url": "https://www.youtube.com/shorts/xXTcseLZIIg",
     "published": "2026-10-02T01:45:13+00:00",
-    "client": "Wopell",
+    "origin": "universidad",
+    "client": "Escuela Da Vinci",
     "title": "Computadora Render",
-    "kind": "Video",
+    "kind": "3D",
+    "categories": [
+      "category-3d-art"
+    ],
     "image": "/works/yt/xXTcseLZIIg-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/xXTcseLZIIg-1.webp",
+      "/works/yt/xXTcseLZIIg-2.webp"
+    ],
     "ratio": "1/1",
     "format": "",
-    "duration": "0:09",
-    "categoryId": ""
+    "duration": "0:09"
   },
   {
     "id": "yt-tfRHVnwxeH4",
     "youtubeId": "tfRHVnwxeH4",
     "url": "https://www.youtube.com/watch?v=tfRHVnwxeH4",
     "published": "2026-06-10T01:12:55+00:00",
-    "client": "Wopell",
+    "origin": "universidad",
+    "client": "Escuela Da Vinci",
     "title": "My First After Effects Project — Adobe spec ads 2023",
-    "kind": "Video",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
     "image": "/works/yt/tfRHVnwxeH4-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/tfRHVnwxeH4-1.webp",
+      "/works/yt/tfRHVnwxeH4-2.webp",
+      "/works/yt/tfRHVnwxeH4-3.webp"
+    ],
     "ratio": "16/9",
     "format": "",
-    "duration": "1:00",
-    "categoryId": ""
+    "duration": "1:00"
   },
   {
     "id": "yt-qIRIAzxVIHM",
     "youtubeId": "qIRIAzxVIHM",
     "url": "https://www.youtube.com/watch?v=qIRIAzxVIHM",
     "published": "2026-06-01T19:01:59+00:00",
-    "client": "Wopell",
+    "origin": "",
+    "client": "Proyecto personal",
     "title": "Stream animated overlay",
-    "kind": "Video",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
     "image": "/works/yt/qIRIAzxVIHM-0.webp",
-    "loop": "",
+    "frames": [
+      "/works/yt/qIRIAzxVIHM-1.webp",
+      "/works/yt/qIRIAzxVIHM-2.webp"
+    ],
     "ratio": "16/9",
     "format": "",
-    "duration": "1:16",
-    "categoryId": ""
+    "duration": "1:16"
   }
 ]

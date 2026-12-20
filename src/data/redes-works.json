@@ -1,0 +1,106 @@
+[
+  {
+    "id": "be-250376521",
+    "url": "https://www.behance.net/gallery/250376521/Shippo",
+    "published": "2026-06-08T01:10:10.000Z",
+    "origin": "universidad",
+    "client": "Escuela Da Vinci",
+    "title": "Shippo",
+    "kind": "Diseño",
+    "categories": [
+      "category-design"
+    ],
+    "image": "/works/be/250376521-0.webp",
+    "frames": [
+      "/works/be/250376521-1-0.webp",
+      "/works/be/250376521-2-0.webp"
+    ],
+    "ratio": "16/9",
+    "format": "",
+    "duration": ""
+  },
+  {
+    "id": "ig-DZiYRjssxdb",
+    "url": "https://www.instagram.com/reel/DZiYRjssxdb/",
+    "published": "2026-06-13T00:00:00.000Z",
+    "origin": "",
+    "client": "Proyecto personal",
+    "title": "Hay un problema con los diseñadores",
+    "kind": "Reel",
+    "categories": [],
+    "image": "/works/ig/DZiYRjssxdb-0.webp",
+    "frames": [],
+    "ratio": "9/16",
+    "format": "",
+    "duration": ""
+  },
+  {
+    "id": "ig-ChIYmQ9u7Fj",
+    "url": "https://www.instagram.com/reel/ChIYmQ9u7Fj/",
+    "published": "2022-08-11T00:00:00.000Z",
+    "origin": "",
+    "client": "Proyecto personal",
+    "title": "Shippo, animación del logo",
+    "kind": "Animación",
+    "categories": [
+      "category-animation",
+      "category-design"
+    ],
+    "image": "/works/ig/ChIYmQ9u7Fj-0.webp",
+    "frames": [],
+    "ratio": "16/9",
+    "format": "",
+    "duration": ""
+  },
+  {
+    "id": "ig-ChFt_fDPYpv",
+    "url": "https://www.instagram.com/reel/ChFt_fDPYpv/",
+    "published": "2022-08-10T00:00:00.000Z",
+    "origin": "",
+    "client": "Proyecto personal",
+    "title": "Práctica de animación de texto",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/ig/ChFt_fDPYpv-0.webp",
+    "frames": [],
+    "ratio": "16/9",
+    "format": "",
+    "duration": ""
+  },
+  {
+    "id": "ig-Cgzte-YOgO9",
+    "url": "https://www.instagram.com/p/Cgzte-YOgO9/",
+    "published": "2022-08-03T00:00:00.000Z",
+    "origin": "",
+    "client": "Proyecto personal",
+    "title": "Práctica en After Effects",
+    "kind": "Animación",
+    "categories": [
+      "category-animation"
+    ],
+    "image": "/works/ig/Cgzte-YOgO9-0.webp",
+    "frames": [],
+    "ratio": "16/9",
+    "format": "",
+    "duration": ""
+  },
+  {
+    "id": "ig-CaWDZkmMvEf",
+    "url": "https://www.instagram.com/reel/CaWDZkmMvEf/",
+    "published": "2022-02-23T00:00:00.000Z",
+    "origin": "",
+    "client": "Proyecto personal",
+    "title": "Primera prueba de 3D en un video real",
+    "kind": "3D",
+    "categories": [
+      "category-3d-art"
+    ],
+    "image": "/works/ig/CaWDZkmMvEf-0.webp",
+    "frames": [],
+    "ratio": "16/9",
+    "format": "",
+    "duration": ""
+  }
+]

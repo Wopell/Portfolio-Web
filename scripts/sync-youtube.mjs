@@ -6,111 +6,26 @@
  *   node scripts/sync-youtube.mjs --refresh  además vuelve a bajar todas las imágenes
  *
  * No necesita claves: usa el feed público del canal, que trae los 15 videos más nuevos.
+ * Necesita ffmpeg. Cómo se lee cada video («- W», «- DV», hashtags…) está en api/_reglas.js.
  * Escribe:
- *   src/data/youtube-works.json            las piezas, con la forma de Work (display-works.ts)
- *   public/works/yt/<video>-0.webp         póster de la ficha
- *   public/works/thumbs/yt/<video>-0.webp  miniatura de la grilla
+ *   src/data/youtube-works.json             las piezas, con la forma de Work (display-works.ts)
+ *   public/works/yt/<video>-0.webp          portada; -1, -2, -3: otros momentos del video
+ *   public/works/thumbs/yt/<video>-N.webp   las mismas, para la grilla
  *
- * Cómo se lee cada video (también en DIRECTION.md, «Videos de YouTube»):
- *   - título: el de YouTube sin la firma del final («- DV [Wopell]», «- [ by Wopell ]»…)
- *   - categoría: un hashtag en la descripción o en el título: #animacion, #3d, #ia o #post.
- *     Sin hashtag, la pieza aparece solo en «Todo».
- *   - cliente: una línea «Cliente: Nombre» en la descripción; si no está, «Wopell».
- *   - #oculto en la descripción saca el video del portfolio.
- *   - los Shorts entran como piezas verticales (o cuadradas, si el original es 1:1).
- *
- * El feed solo trae los últimos 15, así que las piezas ya guardadas se conservan aunque
- * salgan del feed. Una pieza guardada se borra solo cuando YouTube confirma que el video
- * ya no es público. Si YouTube no responde, no se toca nada y el script termina bien:
- * el sitio se arma con lo último guardado.
+ * Las piezas ya guardadas se conservan aunque salgan del feed. Una se borra solo cuando
+ * YouTube confirma que el video ya no es público. Si YouTube no responde, no se toca nada y
+ * el script termina bien: el sitio se arma con lo último guardado.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { FEED, parseFeed, readVideo } from '../api/_reglas.js';
+import { ROOT, distinct, download, get, remove, save, size } from './imagenes.mjs';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
-const CHANNEL = process.env.YT_CHANNEL_ID || 'UC1g54OYAb-7f9DloizE9zyA'; // youtube.com/@wopellart
 const DATA = path.join(ROOT, 'src/data/youtube-works.json');
-const FULL_DIR = path.join(ROOT, 'public/works/yt');
-const THUMB_DIR = path.join(ROOT, 'public/works/thumbs/yt');
 const REFRESH = process.argv.includes('--refresh');
-const UA = 'Mozilla/5.0 (portfolio sync)';
-
-const CATEGORIES = [
-  { tags: ['animacion', 'animation', 'motion', '2d'], categoryId: 'category-animation', kind: 'Animación' },
-  { tags: ['3d', 'render', 'blender'], categoryId: 'category-3d-art', kind: '3D' },
-  { tags: ['ia', 'ai'], categoryId: 'category-ia', kind: 'IA' },
-  { tags: ['post', 'postpro', 'postproduccion', 'vfx'], categoryId: 'category-post-production', kind: 'Post' },
-];
-const HIDE_TAG = 'oculto';
-
 const log = (...a) => console.log('[youtube]', ...a);
-
-/* ── lectura del feed ─────────────────────────────────────────────────────── */
-
-const decode = (s) =>
-  s
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
-
-const pick = (xml, tag) => {
-  const m = xml.match(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`));
-  return m ? decode(m[1].trim()) : '';
-};
-
-function parseFeed(xml) {
-  return xml
-    .split('<entry>')
-    .slice(1)
-    .map((e) => ({
-      videoId: pick(e, 'yt:videoId'),
-      title: pick(e, 'title'),
-      published: pick(e, 'published'),
-      description: pick(e, 'media:description'),
-    }))
-    .filter((v) => v.videoId);
-}
-
-/* ── reglas: título, categoría, cliente ───────────────────────────────────── */
-
-const fold = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-const hashtags = (s) => [...fold(s).matchAll(/#([\p{L}\p{N}_]+)/gu)].map((m) => m[1]);
-
-function cleanTitle(raw) {
-  let t = raw
-    // la firma del final: «- DV [Wopell]», «- W [Wopell]», «- [ by Wopell ]», «- [Wopell] 2022 Project»
-    .replace(/\s*[-–—]\s*(?:[A-Z]{1,3}\s*)?\[[^\]]*wopell[^\]]*\].*$/i, '')
-    .replace(/^\s*wopell\s*[-–—:]\s*/i, '')
-    .replace(/#[\p{L}\p{N}_]+/gu, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  if (!t) t = raw.trim();
-  return t.charAt(0).toUpperCase() + t.slice(1);
-}
-
-function readRules(video) {
-  const tags = hashtags(`${video.title} ${video.description}`);
-  const cat = CATEGORIES.find((c) => c.tags.some((t) => tags.includes(t)));
-  const client = video.description.match(/^\s*cliente\s*:\s*(.+?)\s*$/im)?.[1] || 'Wopell';
-  return {
-    hidden: tags.includes(HIDE_TAG),
-    categoryId: cat?.categoryId ?? '',
-    kind: cat?.kind ?? 'Video',
-    client,
-  };
-}
-
-/* ── consultas a YouTube ─────────────────────────────────────────────────── */
-
-async function get(url, init = {}) {
-  return fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es' }, signal: AbortSignal.timeout(20000), ...init });
-}
 
 /** un Short responde 200 en /shorts/<id>; un video común redirige */
 async function isShort(id) {
@@ -122,170 +37,139 @@ async function isShort(id) {
   }
 }
 
-async function durationOf(id) {
+/** duración y descripción, de la página del video */
+async function watchPage(id) {
   try {
     const html = await (await get(`https://www.youtube.com/watch?v=${id}`)).text();
     const s = Number(html.match(/"lengthSeconds":"(\d+)"/)?.[1]);
-    if (!s) return '';
+    const description = JSON.parse(html.match(/"shortDescription":("(?:[^"\\]|\\.)*")/)?.[1] ?? 'null');
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
     const ss = String(s % 60).padStart(2, '0');
-    return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+    return { duration: !s ? '' : h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`, description };
   } catch {
-    return '';
+    return { duration: '', description: null };
   }
 }
 
-/** 'public' | 'gone' | 'unknown' (sin respuesta: no se borra nada) */
-async function stillPublic(id) {
+/** título público del video; 'gone' si ya no se puede ver; null si YouTube no contesta */
+async function publicTitle(id) {
   try {
     const r = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`);
-    if (r.ok) return 'public';
-    return r.status === 401 || r.status === 403 || r.status === 404 ? 'gone' : 'unknown';
+    if (r.ok) return { title: (await r.json()).title };
+    return [401, 403, 404].includes(r.status) ? 'gone' : null;
   } catch {
-    return 'unknown';
+    return null;
   }
 }
 
-/* ── imágenes ────────────────────────────────────────────────────────────── */
-
-const HAS_FFMPEG = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
-const EXT = HAS_FFMPEG ? 'webp' : 'jpg';
-
-async function download(url, file) {
-  const r = await get(url);
-  if (!r.ok) return false;
-  const buf = Buffer.from(await r.arrayBuffer());
-  if (buf.length < 2000) return false; // YouTube devuelve un gris de 120×90 cuando no existe
-  writeFileSync(file, buf);
-  return true;
-}
-
-function ffmpeg(input, output, filter) {
-  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', input, '-vf', filter, '-c:v', 'libwebp', '-quality', '82', output]);
-  if (r.status !== 0) throw new Error(`ffmpeg: ${r.stderr}`);
-}
-
-async function saveImages(id, vertical) {
-  const full = path.join(FULL_DIR, `${id}-0.${EXT}`);
-  const thumb = path.join(THUMB_DIR, `${id}-0.${EXT}`);
-  if (!REFRESH && existsSync(full) && existsSync(thumb)) return true;
+/**
+ * La portada y los otros momentos del video. YouTube saca tres fotogramas de cada uno:
+ * maxres1-3 (1280×720) y, en los Shorts, oar1-3 en su proporción original.
+ */
+async function images(id, short, cover) {
   const tmp = mkdtempSync(path.join(tmpdir(), 'yt-'));
+  const grab = async (name) => {
+    const file = path.join(tmp, `${name}.jpg`);
+    const bytes = await download(`https://i.ytimg.com/vi/${id}/${name}.jpg`, file);
+    return bytes ? { file, bytes } : null;
+  };
   try {
-    const src = path.join(tmp, 'src.jpg');
-    // vertical: oardefault conserva la proporción original; horizontal: maxres es 1280×720.
-    // sd/hq vienen con franjas negras (4:3), así que se recortan al centro.
-    const tries = vertical
-      ? [['oardefault', null], ['maxresdefault', 'crop=ih*9/16:ih']]
-      : [['maxresdefault', null], ['sddefault', 'crop=iw:iw*9/16'], ['hqdefault', 'crop=iw:iw*9/16']];
     let crop;
-    let ok = false;
-    for (const [name, c] of tries) {
-      if (await download(`https://i.ytimg.com/vi/${id}/${name}.jpg`, src)) {
-        crop = c;
-        ok = true;
-        break;
-      }
+    let main = short ? await grab('oardefault') : await grab('maxresdefault');
+    let rest = [];
+    for (const n of [1, 2, 3]) rest.push(await grab(`${short ? 'oar' : 'maxres'}${n}`));
+    if (short && !main && !rest.some(Boolean)) {
+      // sin los verticales: el recorte al centro del horizontal, que trae franjas a los costados
+      crop = 'crop=ih*9/16:ih';
+      main = await grab('maxresdefault');
+      rest = [];
+      for (const n of [1, 2, 3]) rest.push(await grab(`maxres${n}`));
     }
-    if (!ok) return false;
-    if (!HAS_FFMPEG) {
-      writeFileSync(full, readFileSync(src));
-      writeFileSync(thumb, readFileSync(src));
-      return true;
+    if (cover && rest[cover - 1]) main = rest[cover - 1];
+    const others = rest.filter(Boolean);
+    // sin portada propia todavía: el fotograma con más detalle
+    main ??= [...others].sort((a, b) => b.bytes - a.bytes)[0];
+    if (!main) {
+      crop = 'crop=iw:iw*9/16'; // sd y hq vienen en 4:3 con franjas negras
+      main = (await grab('sddefault')) ?? (await grab('hqdefault'));
     }
-    const pre = crop ? `${crop},` : '';
-    ffmpeg(src, full, `${pre}scale='min(1600,iw)':-2`);
-    ffmpeg(src, thumb, `${pre}scale='min(${vertical ? 540 : 960},iw)':-2`);
-    return true;
+    if (!main) return null;
+    const files = distinct([main, ...others.filter((o) => o !== main)].map((o) => o.file), crop);
+    const { w, h } = size(files[0]);
+    const ratio = !short ? '16/9' : crop || h / w > 1.25 ? '9/16' : '1/1';
+    const [image, ...frames] = save('yt', id, files, { crop, trim: true, thumbWidth: short ? 540 : 960 });
+    return { image, frames, ratio };
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-/** proporción de un Short según su imagen original: vertical o cuadrado */
-function shortRatio(id) {
-  const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(FULL_DIR, `${id}-0.${EXT}`)], { encoding: 'utf8' });
-  const [w, h] = (r.stdout || '').trim().split(',').map(Number);
-  if (!w || !h) return '9/16';
-  return h / w > 1.25 ? '9/16' : '1/1';
-}
-
-function removeImages(id) {
-  for (const dir of [FULL_DIR, THUMB_DIR]) for (const ext of ['webp', 'jpg']) rmSync(path.join(dir, `${id}-0.${ext}`), { force: true });
-}
-
-/* ── principal ───────────────────────────────────────────────────────────── */
+const saved = (w) => !REFRESH && w?.frames && [w.image, ...w.frames].every((p) => existsSync(path.join(ROOT, 'public', p)));
 
 async function main() {
-  mkdirSync(FULL_DIR, { recursive: true });
-  mkdirSync(THUMB_DIR, { recursive: true });
+  if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) return log('falta ffmpeg; queda lo último guardado');
   const stored = existsSync(DATA) ? JSON.parse(readFileSync(DATA, 'utf8')) : [];
   const byId = new Map(stored.map((w) => [w.youtubeId, w]));
 
-  let xml;
+  let feed;
   try {
-    const r = await get(`https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL}`);
+    const r = await get(FEED);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    xml = await r.text();
+    feed = parseFeed(await r.text());
   } catch (e) {
-    log(`no se pudo leer el canal (${e.message}); queda lo último guardado`);
-    return;
+    return log(`no se pudo leer el canal (${e.message}); queda lo último guardado`);
   }
-  const feed = parseFeed(xml);
   log(`${feed.length} videos en el feed, ${stored.length} guardados`);
 
-  const next = new Map();
+  // los guardados que ya no entran en el feed se vuelven a leer de a uno
+  for (const w of stored) {
+    if (feed.some((v) => v.id === w.youtubeId)) continue;
+    const now = await publicTitle(w.youtubeId);
+    if (now === 'gone') {
+      remove('yt', w.youtubeId);
+      log(`ya no es público, se quita: ${w.title}`);
+    } else {
+      const { description } = await watchPage(w.youtubeId);
+      // si no contesta, queda como estaba
+      feed.push(now && description !== null ? { id: w.youtubeId, title: now.title, published: w.published, description } : { id: w.youtubeId, keep: w });
+    }
+  }
+
+  const list = [];
   for (const v of feed) {
-    const rules = readRules(v);
-    if (rules.hidden) {
-      removeImages(v.videoId);
+    if (v.keep) {
+      list.push(v.keep);
+      continue;
+    }
+    const { hidden, cover, ...rules } = readVideo(v);
+    if (hidden) {
+      remove('yt', v.id);
       log(`oculto: ${v.title}`);
       continue;
     }
-    const prev = byId.get(v.videoId);
-    const short = prev ? prev.ratio !== '16/9' : await isShort(v.videoId);
-    const duration = prev?.duration || (await durationOf(v.videoId));
-    if (!(await saveImages(v.videoId, short))) {
+    const prev = byId.get(v.id);
+    const short = prev ? prev.ratio !== '16/9' : await isShort(v.id);
+    const pics = saved(prev) ? { image: prev.image, frames: prev.frames, ratio: prev.ratio } : await images(v.id, short, cover);
+    if (!pics) {
       log(`sin imagen, se saltea: ${v.title}`);
       continue;
     }
-    const ratio = !short ? '16/9' : prev?.ratio || shortRatio(v.videoId);
-    next.set(v.videoId, {
-      id: `yt-${v.videoId}`,
-      youtubeId: v.videoId,
-      url: short ? `https://www.youtube.com/shorts/${v.videoId}` : `https://www.youtube.com/watch?v=${v.videoId}`,
+    list.push({
+      id: `yt-${v.id}`,
+      youtubeId: v.id,
+      url: short ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`,
       published: v.published,
-      client: rules.client,
-      title: cleanTitle(v.title),
-      kind: rules.kind,
-      image: `/works/yt/${v.videoId}-0.${EXT}`,
-      loop: '',
-      ratio,
+      ...rules,
+      ...pics,
       format: '',
-      duration,
-      categoryId: rules.categoryId,
+      duration: prev?.duration || (await watchPage(v.id)).duration,
     });
   }
 
-  // las guardadas que ya no están en el feed: se quedan salvo que el video ya no sea público
-  for (const w of stored) {
-    if (next.has(w.youtubeId)) continue;
-    if (feed.some((v) => v.videoId === w.youtubeId)) continue; // estaba oculta o sin imagen
-    const state = await stillPublic(w.youtubeId);
-    if (state === 'gone') {
-      removeImages(w.youtubeId);
-      log(`ya no es público, se quita: ${w.title}`);
-    } else {
-      next.set(w.youtubeId, w);
-    }
-  }
-
-  const list = [...next.values()].sort((a, b) => b.published.localeCompare(a.published));
+  list.sort((a, b) => b.published.localeCompare(a.published));
   const out = `${JSON.stringify(list, null, 2)}\n`;
-  if (existsSync(DATA) && readFileSync(DATA, 'utf8') === out) {
-    log('sin cambios');
-    return;
-  }
+  if (existsSync(DATA) && readFileSync(DATA, 'utf8') === out) return log('sin cambios');
   writeFileSync(DATA, out);
   log(`${list.length} piezas en src/data/youtube-works.json`);
 }

@@ -1,91 +1,83 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowUpRight, Play, X } from 'lucide-react';
-import { gsap, EASE, prefersReducedMotion } from '../../lib/gsap';
+import { byKeyboard } from '../../lib/inputMode';
 import { ProjectItem } from '../../data/projects';
+import { thumbOf } from '../../data/display-works';
+import { Frames } from './Frames';
+import './hub.css';
+
+/** qué dice el botón que lleva a la pieza, según dónde está */
+const linkLabel = (url: string) =>
+  /youtube\.com|youtu\.be/.test(url)
+    ? 'Ver en YouTube'
+    : /behance\.net/.test(url)
+      ? 'Ver en Behance'
+      : /instagram\.com/.test(url)
+        ? 'Ver en Instagram'
+        : 'Abrir la web';
+
+const NO_FRAMES: string[] = [];
+
+/** lo que tarda en irse (el mismo tiempo que .sheet en hub.css) */
+const EXIT_MS = 180;
 
 /**
- * Project lightbox. Mounts on demand, animates in/out with GSAP and only
- * unmounts after the exit tween finishes (no AnimatePresence needed).
+ * La ficha de cada pieza. Entra y sale con transiciones de CSS (hub.css): corren aparte del
+ * hilo principal, que justo está montando la imagen y el video, y si se la cierra o se abre
+ * otra en el medio siguen desde donde estaban. Con teclado, abre y cierra al instante.
  */
 export const ProjectModal: React.FC<{
   project: ProjectItem | null;
   onClose: () => void;
 }> = ({ project, onClose }) => {
   const [rendered, setRendered] = useState<ProjectItem | null>(null);
+  const [open, setOpen] = useState(false);
+  const [instant, setInstant] = useState(false);
   /* el reproductor de YouTube se carga recién al tocar «Reproducir» */
   const [playing, setPlaying] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const closingRef = useRef(false);
-  const enterRef = useRef<gsap.core.Timeline | null>(null);
+  const exitTimer = useRef(0);
 
-  /* mount + enter */
   useEffect(() => {
-    if (!project || closingRef.current) return;
+    if (!project) return; // cerrada: la saca el timer de close()
+    window.clearTimeout(exitTimer.current);
+    setInstant(byKeyboard());
     setRendered(project);
     setPlaying(false);
+    setOpen(true);
   }, [project]);
 
+  const shown = Boolean(rendered);
   useEffect(() => {
-    if (!rendered) return;
+    if (!shown) return;
     const previousFocus = document.activeElement as HTMLElement | null;
-    // el foco entra recién cuando el diálogo ya es visible (con autoAlpha 0 el
-    // navegador ignora .focus())
-    const focusClose = () =>
-      panelRef.current?.querySelector<HTMLButtonElement>('[data-modal-close]')?.focus({ preventScroll: true });
-    if (prefersReducedMotion()) {
-      // sin movimiento: solo un fundido corto
-      gsap.set(panelRef.current, { y: 0, scale: 1 });
-      enterRef.current = gsap
-        .timeline()
-        .fromTo([rootRef.current, panelRef.current], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15, ease: EASE.ui })
-        .add(focusClose, 0.02);
-    } else {
-      // entrada ≤ 300 ms con ease-out fuerte; el panel crece desde 0.96 (nunca desde 0)
-      enterRef.current = gsap
-        .timeline()
-        .fromTo(rootRef.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2, ease: EASE.ui })
-        .fromTo(
-          panelRef.current,
-          { autoAlpha: 0, y: 12, scale: 0.96 },
-          { autoAlpha: 1, y: 0, scale: 1, duration: 0.3, ease: EASE.ui },
-          0
-        )
-        .add(focusClose, 0.05);
-    }
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
+    panelRef.current?.querySelector<HTMLButtonElement>('[data-modal-close]')?.focus({ preventScroll: true });
+    // la página no scrollea, pero la barra conserva su lugar: si desaparece, todo el fondo
+    // se corre 15 px y se vuelve a medir justo mientras entra la ficha. Ese hueco lo pinta
+    // el fondo del documento: el tono del velo sobre el papel, para que no quede una franja
+    const { body, documentElement: html } = document;
+    const prevOverflow = body.style.overflow;
+    html.style.scrollbarGutter = 'stable';
+    html.style.backgroundColor = '#3a3630';
+    body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = prevOverflow;
-      previousFocus?.focus?.();
+      body.style.overflow = prevOverflow;
+      html.style.scrollbarGutter = '';
+      html.style.backgroundColor = '';
+      previousFocus?.focus?.({ preventScroll: true });
     };
-  }, [rendered?.id]);
+  }, [shown]);
 
-  /* animated close, then real unmount */
+  useEffect(() => () => window.clearTimeout(exitTimer.current), []);
+
   const close = useCallback(() => {
-    if (closingRef.current || !rendered) return;
-    closingRef.current = true;
-    const done = () => {
-      closingRef.current = false;
-      setRendered(null);
-      onClose();
-    };
-    // si se cierra mientras todavía entra, la entrada se corta acá y la salida
-    // arranca desde donde quedó (si no, las dos pelean y la entrada puede
-    // volver a mostrar el panel justo antes de desmontarlo)
-    enterRef.current?.kill();
-    gsap.killTweensOf([panelRef.current, rootRef.current]);
-    if (prefersReducedMotion()) {
-      gsap.to([panelRef.current, rootRef.current], { autoAlpha: 0, duration: 0.12, ease: EASE.ui, onComplete: done });
-      return;
-    }
-    // salida más rápida que la entrada y con ease-out (nunca ease-in: arranca lenta)
-    gsap
-      .timeline({ onComplete: done })
-      .to(panelRef.current, { autoAlpha: 0, scale: 0.98, duration: 0.16, ease: EASE.ui }, 0)
-      .to(rootRef.current, { autoAlpha: 0, duration: 0.18, ease: EASE.ui }, 0.02);
-  }, [rendered, onClose]);
+    const now = byKeyboard();
+    setInstant(now);
+    setOpen(false);
+    window.clearTimeout(exitTimer.current);
+    exitTimer.current = window.setTimeout(() => setRendered(null), now ? 0 : EXIT_MS);
+    onClose(); // ya mismo: mientras se va se puede abrir otra, o la misma
+  }, [onClose]);
 
   /* Escape cierra solo la ficha (captura + stopPropagation: el catálogo de
      abajo no recibe la misma tecla); Tab queda atrapado adentro */
@@ -125,31 +117,33 @@ export const ProjectModal: React.FC<{
 
   return (
     <div
-      ref={rootRef}
       role="dialog"
       aria-modal="true"
       aria-label={`Proyecto ${title}`}
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4 md:p-8 bg-[#191510]/85 backdrop-blur-xl opacity-0"
+      className={`sheet${open ? ' is-open' : ''}${instant ? ' is-instant' : ''} fixed inset-0 z-[120] flex items-center justify-center p-4 md:p-8 bg-[#191510]/85 backdrop-blur-md`}
       onClick={close}
     >
       <div
         ref={panelRef}
         onClick={(e) => e.stopPropagation()}
-        className="relative max-w-4xl w-full bg-[#191510] border border-white/10 rounded-3xl overflow-hidden shadow-2xl flex flex-col"
+        className="sheet__panel relative max-w-4xl w-full max-h-full bg-[#191510] border border-white/10 rounded-3xl overflow-x-hidden overflow-y-auto overscroll-contain shadow-2xl flex flex-col"
       >
+        {/* si la ficha no entra en la pantalla, scrollea adentro y la X se queda arriba */}
+        <div className="sticky top-0 z-30 h-0 shrink-0 flex justify-end">
         <button
           type="button"
           data-modal-close
           onClick={close}
-          className="absolute top-4 right-4 z-30 w-11 h-11 flex items-center justify-center rounded-full bg-[#191510]/60 text-white hover:bg-white hover:text-[#191510] transition-colors duration-200 ease-[ease] shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+          className="mt-4 mr-4 shrink-0 w-11 h-11 flex items-center justify-center rounded-full bg-[#191510]/60 text-white hover:bg-white hover:text-[#191510] [transition:background-color_200ms_ease,color_200ms_ease,scale_160ms_var(--arch-ease)] motion-safe:active:scale-[0.97] shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
           aria-label="Cerrar modal"
         >
           <X size={18} />
         </button>
+        </div>
 
         {/* la pieza en su formato: horizontal a todo el ancho, vertical centrada */}
         <div
-          className="relative mx-auto overflow-hidden bg-[#191510]"
+          className="relative mx-auto shrink-0 overflow-hidden bg-[#191510]"
           style={
             vertical
               ? { aspectRatio: '9 / 16', height: 'min(62vh, 760px)', maxWidth: '100%' }
@@ -161,35 +155,23 @@ export const ProjectModal: React.FC<{
           <img
             src={rendered.image}
             alt={title}
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover bg-cover bg-center"
+            /* mientras llega la grande, la miniatura que ya está en la galería */
+            style={{ backgroundImage: `url("${thumbOf(rendered.image)}")` }}
             onError={(e) => {
               e.currentTarget.style.visibility = 'hidden';
             }}
           />
-          {/* el loop corre sobre el póster; con reduced-motion queda el póster quieto */}
-          {rendered.loop && !prefersReducedMotion() && (
-            <video
-              src={rendered.loop}
-              autoPlay
-              muted
-              loop
-              playsInline
-              aria-hidden="true"
-              className="absolute inset-0 w-full h-full object-cover"
-              onError={(e) => {
-                e.currentTarget.style.visibility = 'hidden';
-              }}
-            />
-          )}
-          {!vertical && !square && <div className="absolute inset-0 bg-gradient-to-t from-[#191510] via-transparent to-transparent" />}
+          {/* los otros momentos de la pieza, sobre la portada; al reproducir el video, se van */}
+          {!playing && <Frames key={rendered.id} frames={rendered.frames ?? NO_FRAMES} />}
           {rendered.youtubeId &&
             (playing ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${rendered.youtubeId}?autoplay=1&rel=0&playsinline=1`}
                 title={`${title} en YouTube`}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                className="absolute inset-0 z-20 w-full h-full border-0"
+                onLoad={(e) => e.currentTarget.classList.add('is-on')}
+                className="player absolute inset-0 z-20 w-full h-full border-0"
               />
             ) : (
               <button
@@ -198,23 +180,26 @@ export const ProjectModal: React.FC<{
                 aria-label={`Reproducir ${title}`}
                 className="group absolute inset-0 z-10 flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-white focus-visible:-outline-offset-4"
               >
-                <span className="flex items-center justify-center w-16 h-16 rounded-full bg-[#f2efe6] text-[#191510] shadow-lg transition-[scale,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:bg-white group-hover:scale-[1.04] group-active:scale-[0.97]">
+                <span className="flex items-center justify-center w-16 h-16 rounded-full bg-[#f2efe6] text-[#191510] shadow-lg [transition:scale_160ms_var(--arch-ease),background-color_150ms_ease] group-hover:bg-white motion-safe:pointer-fine:group-hover:scale-[1.04] motion-safe:group-active:scale-[0.97]">
                   <Play size={22} className="ml-0.5" fill="currentColor" aria-hidden="true" />
                 </span>
               </button>
             ))}
         </div>
 
-        <div className="p-6 md:p-8 text-white">
-          <p className="flex flex-wrap items-center gap-2 mb-3 text-[0.875rem] font-semibold text-[#f2efe6]/70 uppercase tracking-[0.08em]" style={{ fontFamily: 'var(--arch-sans)' }}>
-            {/* el separador va pegado al final de cada dato: ninguna línea empieza con «•» */}
-            {meta.map((m, i) => (
-              <span key={i} className={i === 0 ? '[overflow-wrap:anywhere]' : 'whitespace-nowrap'}>
-                {m}
-                {i < meta.length - 1 && <span aria-hidden="true" className="ml-2">•</span>}
-              </span>
-            ))}
-          </p>
+        <div className="shrink-0 p-6 md:p-8 text-white">
+          {/* cada dato trae su «•» adelante y el margen negativo esconde el primero de cada línea:
+              ninguna empieza ni termina con un punto suelto */}
+          <div className="overflow-hidden mb-3">
+            <p className="flex flex-wrap gap-y-1 -ml-6 text-[0.875rem] font-semibold text-[#f2efe6]/70 uppercase tracking-[0.08em]" style={{ fontFamily: 'var(--arch-sans)' }}>
+              {meta.map((m, i) => (
+                <span key={i} className="flex min-w-0">
+                  <span aria-hidden="true" className="shrink-0 w-6 text-center">•</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{m}</span>
+                </span>
+              ))}
+            </p>
+          </div>
           <h2 className="text-4xl md:text-5xl leading-none [overflow-wrap:anywhere]" style={{ fontFamily: 'var(--arch-serif)' }}>
             {title}
           </h2>
@@ -223,10 +208,15 @@ export const ProjectModal: React.FC<{
               href={rendered.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 mt-4 min-h-[44px] text-[0.875rem] font-semibold uppercase tracking-[0.08em] text-[#f2efe6]/70 hover:text-white underline-offset-4 hover:underline transition-colors duration-200 ease-[ease] focus-visible:outline-2 focus-visible:outline-white"
+              /* con video, reproducir es lo principal y el link acompaña; sin video, el link es el botón */
+              className={`inline-flex items-center gap-1.5 min-h-[44px] font-semibold origin-left motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white ${
+                rendered.youtubeId
+                  ? 'mt-4 text-[0.875rem] uppercase tracking-[0.08em] text-[#f2efe6]/70 hover:text-white underline-offset-4 hover:underline [transition:color_200ms_ease,scale_160ms_var(--arch-ease)]'
+                  : 'mt-6 px-6 rounded-full text-base bg-[#f2efe6] text-[#191510] hover:bg-white [transition:background-color_150ms_ease,scale_160ms_var(--arch-ease)]'
+              }`}
               style={{ fontFamily: 'var(--arch-sans)' }}
             >
-              Ver en YouTube
+              {linkLabel(rendered.url)}
               <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           )}

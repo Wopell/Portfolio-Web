@@ -1,5 +1,5 @@
 /**
- * hub.css — trabajos: filtros y galería masonry.
+ * hub.css — trabajos: filtros, galería masonry y la entrada de la ficha.
  * Las piezas a sangre en su formato real; la interfaz se calla.
  */
 
@@ -45,10 +45,53 @@
 
 /* ── filtros ─────────────────────────────────────────────────────────── */
 
+/* dos grupos: de dónde viene la pieza y, más callado, qué disciplina es */
 .hub__filters {
   display: flex;
   flex-wrap: wrap;
+  gap: 10px 28px;
+}
+
+.hub__chips {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.hub__chips--craft {
+  gap: 8px 2px;
+}
+
+.hub__chips--craft .hub__chip {
+  padding: 0 16px;
+  border-color: transparent;
+}
+
+.hub__chips--craft .hub__chip:not([aria-pressed='true']) {
+  color: var(--arch-soft);
+}
+
+/* en el teléfono, cada grupo en su renglón */
+@media (max-width: 639px) {
+  .hub__filters {
+    gap: 6px;
+  }
+  .hub__chips {
+    gap: 6px;
+    width: 100%;
+  }
+  .hub__chips .hub__chip {
+    min-width: 44px;
+    padding: 0 12px;
+    font-size: 0.9375rem;
+  }
+  .hub__chips--craft {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .hub__chips--craft .hub__chip {
+    padding: 0 12px;
+  }
 }
 
 .hub__chip {
@@ -70,12 +113,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hub__chip:hover {
+  .hub__chips .hub__chip:hover {
     border-color: var(--arch-ink);
+    color: var(--arch-ink);
   }
 
   /* el filtro activo también responde al mouse */
-  .hub__chip[aria-pressed='true']:hover {
+  .hub__chips .hub__chip[aria-pressed='true']:hover {
+    color: var(--arch-card);
     background: color-mix(in srgb, var(--arch-ink) 82%, var(--arch-card));
     border-color: color-mix(in srgb, var(--arch-ink) 82%, var(--arch-card));
   }
@@ -85,7 +130,7 @@
   transform: scale(0.97);
 }
 
-.hub__chip[aria-pressed='true'] {
+.hub__chips .hub__chip[aria-pressed='true'] {
   background: var(--arch-ink);
   border-color: var(--arch-ink);
   color: var(--arch-card);
@@ -148,20 +193,56 @@
   transition: transform 160ms var(--arch-ease);
 }
 
-.hub-card__media img,
-.hub-card__media video {
+.hub-card__media > img {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* la portada y sus momentos crecen juntos */
+.hub-card__media > * {
   transition: transform 240ms var(--arch-ease);
 }
 
+/* otros momentos de la pieza (Frames.tsx): cada uno entra fundido sobre el anterior. El clic
+   y el foco son de la tarjeta, no de las imágenes */
+.frames {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.frames img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.frames img.is-on {
+  opacity: 1;
+}
+
+/* el reproductor de YouTube aparece cuando ya cargó */
+.player {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.player.is-on {
+  opacity: 1;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .hub-card:hover .hub-card__media img,
-  .hub-card:hover .hub-card__media video {
+  .hub-card:hover .hub-card__media > * {
     transform: scale(1.03);
   }
 }
@@ -192,15 +273,62 @@
 /* al cambiar de filtro la galería entra, no aparece de golpe. Solo después del
    primer cambio (la clase la pone WorksHub), nunca al cargar */
 .hub__grid.is-swapped li {
-  animation: hub-card-in 240ms var(--arch-ease) both;
-  animation-delay: var(--d, 0ms);
+  transition:
+    opacity 200ms var(--arch-ease) var(--d, 0ms),
+    transform 200ms var(--arch-ease) var(--d, 0ms);
 }
 
-@keyframes hub-card-in {
-  from {
+@starting-style {
+  .hub__grid.is-swapped li {
     opacity: 0;
     transform: translateY(8px);
   }
+}
+
+/* ── ficha (ProjectModal) ────────────────────────────────────────────── */
+
+/* sale por donde entró, pero más rápido: estos tiempos son los de la salida (180 ms, los
+   mismos que EXIT_MS); los de la entrada están en .is-open */
+.sheet,
+.sheet__panel {
+  opacity: 0;
+  transition:
+    opacity 180ms var(--arch-ease),
+    transform 180ms var(--arch-ease);
+}
+
+/* yéndose ya no tapa: se puede abrir otra pieza sin esperar */
+.sheet {
+  pointer-events: none;
+}
+
+.sheet__panel {
+  transform: translateY(12px) scale(0.96);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(242, 239, 230, 0.3) transparent;
+}
+
+.sheet.is-open,
+.sheet.is-open .sheet__panel {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition-duration: 200ms, 300ms;
+}
+
+@starting-style {
+  .sheet.is-open {
+    opacity: 0;
+  }
+  .sheet.is-open .sheet__panel {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+
+.sheet.is-instant,
+.sheet.is-instant .sheet__panel {
+  transition: none;
 }
 
 /* filtro sin piezas / sitio sin piezas */
@@ -224,7 +352,7 @@
 }
 
 /* menos movimiento no es cero: se van escalas y desplazamientos, quedan los
-   cambios de color y un fundido corto de la galería (y los loops no corren) */
+   cambios de color y un fundido corto de la galería (y queda la portada) */
 @media (prefers-reduced-motion: reduce) {
   .hub__chip {
     transition:
@@ -234,23 +362,25 @@
   }
   .hub__chip:active,
   .hub-card:active .hub-card__media,
-  .hub-card:hover .hub-card__media img,
-  .hub-card:hover .hub-card__media video {
+  .hub-card:hover .hub-card__media > * {
     transform: none;
   }
   .hub-card__media,
-  .hub-card__media img,
-  .hub-card__media video {
+  .hub-card__media > * {
     transition: none;
   }
   .hub__grid.is-swapped li {
-    animation: hub-card-fade 160ms ease both;
-    animation-delay: 0ms;
+    transition: opacity 160ms ease;
   }
-}
-
-@keyframes hub-card-fade {
-  from {
-    opacity: 0;
+  .sheet,
+  .sheet__panel {
+    transform: none;
+    transition: opacity 150ms ease;
+  }
+  @starting-style {
+    .hub__grid.is-swapped li,
+    .sheet.is-open .sheet__panel {
+      transform: none;
+    }
   }
 }

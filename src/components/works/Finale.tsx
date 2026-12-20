@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CONTACT_EMAIL as EMAIL, WORKS, type Work } from '../../data/display-works';
-import { gsap } from '../../lib/gsap';
+import { useSmoothScrollY } from '../../lib/scrollSpring';
+import { whenScrollRests } from '../../lib/scrollRest';
 import { createFinaleGL, type FinaleGL } from './finaleGL';
 import './display.css';
 
@@ -10,8 +11,8 @@ import './display.css';
  * scroll: el papel cuadriculado se desarma en sus cuadritos (tinta → píxel con el
  * color de la pieza → la pieza) hasta que la placa queda entera; recién ahí entra el
  * bloque de contacto.
- * Detrás pasan los loops de las piezas (finaleGL.ts): el mouse los arrastra como un
- * líquido, el scroll los ondula abajo y cada pieza entra en bloques.
+ * Detrás pasan las piezas, cada una en dos o tres momentos (finaleGL.ts): el mouse las
+ * arrastra como un líquido, el scroll las ondula abajo y cada pieza entra en bloques.
  * El bloque: etiqueta, «Let’s work together» y una tarjeta por canal, en blanco y
  * negro sobre un vidrio oscuro (el mail se copia con un botón).
  * Con reduced-motion: sin transición ni efectos; el póster quieto y el bloque a la vista.
@@ -52,16 +53,19 @@ const Check = () => (
 
 type Channel = { key: string; label: string; handle: string; href: string; icon: React.ReactNode };
 const SOCIAL: Channel[] = [
-  { key: 'instagram', label: 'Instagram', handle: '@wopell', href: 'https://instagram.com/wopell', icon: <Instagram /> },
+  { key: 'instagram', label: 'Instagram', handle: '@wopell.art', href: 'https://www.instagram.com/wopell.art/', icon: <Instagram /> },
   { key: 'telegram', label: 'Telegram', handle: '@wopell', href: 'https://t.me/wopell', icon: <Telegram /> },
-  { key: 'behance', label: 'Behance', handle: 'Tomy Powell', href: 'https://www.behance.net/tomypowell', icon: <span className="card__glyph">Bē</span> },
-  { key: 'linkedin', label: 'LinkedIn', handle: 'Tomy Powell', href: 'https://www.linkedin.com/in/tomy-powell', icon: <span className="card__glyph">in</span> },
+  { key: 'behance', label: 'Behance', handle: 'Tomy Powell', href: 'https://www.behance.net/tomypowell', icon: <span className="card__glyph card__glyph--be">Be</span> },
+  { key: 'linkedin', label: 'LinkedIn', handle: 'Tomy Powell', href: 'https://www.linkedin.com/in/tomy-powell-383536273/', icon: <span className="card__glyph">in</span> },
 ];
 
-/* piezas horizontales que pasan en la placa, en este orden */
-const PREFERRED = ['reel', 'mela-b3', 'betterfly', 'arcane', 'salta-promo', 'master-metrics', 'buen-dolar'];
+/* piezas horizontales que pasan en la placa, en este orden: Naldo, Guinness, Footy, Dr. Lantos
+   Lab, Shippo, Yoy y Adobe spec ads */
+const PREFERRED = ['yt-UxOEqviCo44', 'yt-eyH965rOhs0', 'yt-UTt8S3hNtB4', 'yt-K6phtXPDcH8', 'be-250376521', 'yt-FRHJLqG003U', 'yt-tfRHVnwxeH4'];
+/* cuánto queda cada momento antes de pasar al siguiente */
+const SHOT_MS = 2000;
 const CLIPS: Work[] = (() => {
-  const wide = WORKS.filter((w) => w.ratio === '16/9' && w.loop);
+  const wide = WORKS.filter((w) => w.ratio === '16/9' && w.frames.length > 0);
   const picked = PREFERRED.map((id) => wide.find((w) => w.id === id)).filter((w): w is Work => Boolean(w));
   return picked.length ? picked : wide.slice(0, 6);
 })();
@@ -77,9 +81,7 @@ const SocialCard: React.FC<{ c: Channel }> = ({ c }) => (
       </span>
       <span className="card__text">
         <span className="card__name">{c.label}</span>
-        <span className="card__handle" title={c.handle}>
-          {c.handle}
-        </span>
+        <span className="card__handle">{c.handle}</span>
       </span>
     </a>
   </li>
@@ -92,78 +94,110 @@ export const Finale: React.FC = () => {
   const revealRef = useRef(0);
   const [reduced] = useState(prefersReduced);
   const [noGL, setNoGL] = useState(false);
+  const [near, setNear] = useState(false);
   const [now, setNow] = useState(0);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef(0);
   const live = !reduced && !noGL && CLIPS.length > 0;
+  const smoothY = useSmoothScrollY();
 
   // la entrada, atada al scroll: empieza apenas asoma la sección; el papel se
-  // desarma en sus cuadritos hasta que la placa queda entera, y ahí entra el bloque
+  // desarma en sus cuadritos hasta que la placa queda entera, y ahí entra el bloque.
+  // El avance lo pone el resorte, como en CREATIVE. El recorrido se mide otra vez cada vez que
+  // cambia el alto de la página: filtrar la acorta, y con la medida vieja la placa no llegaba
+  // a armarse y el contacto no aparecía
   useEffect(() => {
     const root = rootRef.current;
     if (!root || reduced) return;
-    const state = { p: 0 };
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom bottom', scrub: 0.6 },
-        onUpdate: () => {
-          revealRef.current = state.p;
-          fxRef.current?.reveal(state.p);
-          root.classList.toggle('is-full', tl.progress() > 0.72);
-        },
-      });
-      tl.to(state, { p: 1, duration: 0.7 });
-      // un tramo quieto con la placa entera y el bloque a la vista
-      tl.to({}, { duration: 0.3 });
-    }, root);
-    return () => ctx.revert();
-  }, [reduced]);
+    let start = 0;
+    let length = 1;
+    const render = () => {
+      const p = (smoothY.get() - start) / length;
+      // se arma en el primer 70 % y el resto es un tramo quieto con el bloque a la vista
+      revealRef.current = Math.max(0, Math.min(1, p / 0.7));
+      fxRef.current?.reveal(revealRef.current);
+      root.classList.toggle('is-full', p > 0.72);
+    };
+    const measure = () => {
+      const box = root.getBoundingClientRect();
+      start = box.top + window.scrollY - window.innerHeight; // asoma por abajo
+      length = Math.max(1, box.height); // … hasta que su final toca el de la pantalla
+      render();
+    };
+    measure();
+    const off = smoothY.on('change', render);
+    const ro = new ResizeObserver(measure);
+    ro.observe(document.body);
+    window.addEventListener('resize', measure);
+    return () => {
+      off();
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [reduced, smoothY]);
 
-  // el video y sus efectos
+  // las piezas y sus efectos
   useEffect(() => {
     if (!live) return;
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    if (!root || !canvas) return;
-    const fx = createFinaleGL(canvas, root.closest('.paper-grid'));
-    if (!fx) {
-      setNoGL(true);
-      return;
-    }
+    if (!root || !canvas || !near) return;
+    let gone = false;
+    let stop = () => {};
+    createFinaleGL(canvas, root.closest('.paper-grid')).then((fx) => {
+      if (gone) fx?.destroy();
+      else if (fx) stop = run(fx, root, canvas);
+      else setNoGL(true);
+    });
+    return () => {
+      gone = true;
+      stop();
+    };
+  }, [live, near]);
+
+  /* las piezas sobre el lienzo, el mouse y el scroll; devuelve cómo apagarlo */
+  const run = (fx: FinaleGL, root: HTMLElement, canvas: HTMLCanvasElement) => {
     fx.reveal(revealRef.current);
     fxRef.current = fx;
 
-    // mientras carga el primer video, el póster de la pieza
-    let videoReady = false;
-    const poster = new Image();
-    poster.decoding = 'async';
-    poster.onload = () => {
-      if (!videoReady) fx.setSource(poster, false);
+    // cada pieza, en sus momentos: portada, 1, 2…
+    const shots = CLIPS.flatMap((w, clip) => [w.image, ...w.frames].map((src, n) => ({ src, clip, first: n === 0 })));
+    // decode(): se descomprime fuera del hilo de la página. La que no carga se saltea
+    const open = (n: number) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = shots[n].src;
+      return img.decode().then(
+        () => img,
+        () => null
+      );
     };
-    poster.src = CLIPS[0].image;
-
-    const video = document.createElement('video');
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = 'auto';
-    video.setAttribute('muted', '');
-    video.setAttribute('playsinline', '');
-    let i = 0;
+    let at = 0;
     let visible = false;
-    const onData = () => {
-      fx.setSource(video, videoReady); // el primero entra sin golpe; los siguientes, con
-      videoReady = true;
+    let off = false;
+    let timer = 0;
+    let next: Promise<HTMLImageElement | null> | null = null;
+    open(0).then((img) => img && !off && fx.setSource(img, false));
+    const advance = async () => {
+      const n = (at + 1) % shots.length;
+      const img = await (next ?? open(n));
+      if (off) return;
+      at = n;
+      next = null;
+      if (img) {
+        fx.setSource(img, shots[n].first); // una pieza nueva entra en bloques; sus momentos, en corte
+        setNow(shots[n].clip);
+      }
+      schedule();
     };
-    const onEnded = () => {
-      i = (i + 1) % CLIPS.length;
-      video.src = CLIPS[i].loop;
-      setNow(i);
-      if (visible) video.play().catch(() => {});
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (off || !visible || shots.length < 2) return;
+      next ??= open((at + 1) % shots.length); // la siguiente se abre de antemano
+      timer = window.setTimeout(advance, SHOT_MS);
     };
-    video.addEventListener('loadeddata', onData);
-    video.addEventListener('ended', onEnded);
-    video.src = CLIPS[0].loop;
+    // arranca cuando el scroll descansa; hasta entonces, la primera portada
+    let cancelStart = () => {};
 
     // solo corre en pantalla
     const io = new IntersectionObserver(
@@ -171,10 +205,11 @@ export const Finale: React.FC = () => {
         visible = e.isIntersecting;
         if (visible) {
           fx.start();
-          video.play().catch(() => {});
+          cancelStart = whenScrollRests(() => schedule());
         } else {
           fx.stop();
-          video.pause();
+          cancelStart();
+          window.clearTimeout(timer);
         }
       },
       { rootMargin: '120px 0px' }
@@ -210,21 +245,29 @@ export const Finale: React.FC = () => {
     ro.observe(canvas);
 
     return () => {
+      off = true;
+      cancelStart();
+      window.clearTimeout(timer);
       io.disconnect();
       ro.disconnect();
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('touchstart', onTouch);
       root.removeEventListener('touchmove', onTouch);
       window.removeEventListener('scroll', onScroll);
-      video.removeEventListener('loadeddata', onData);
-      video.removeEventListener('ended', onEnded);
-      video.pause();
-      video.removeAttribute('src');
-      video.load();
       fxRef.current = null;
       fx.destroy();
     };
-  }, [live]);
+  };
+
+  // está al final de la página: sus imágenes y su lienzo se piden recién al acercarse
+  // (dos pantallas antes), no al entrar a /works
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || near) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '200% 0px' });
+    io.observe(root);
+    return () => io.disconnect();
+  }, [near]);
 
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
 
@@ -293,8 +336,10 @@ export const Finale: React.FC = () => {
                   </span>
                   <span className="card__text">
                     <span className="card__name">Email</span>
-                    <span className="card__handle" title={EMAIL}>
-                      {EMAIL}
+                    {/* si no entra en una línea, parte después de la arroba */}
+                    <span className="card__handle">
+                      {EMAIL.split('@')[0]}@<wbr />
+                      {EMAIL.split('@')[1]}
                     </span>
                   </span>
                 </a>
@@ -314,7 +359,10 @@ export const Finale: React.FC = () => {
 
         {clip && (
           <p className="finale__now">
-            En pantalla · <span className="finale__keep">{clip.client}</span> — {clip.title}
+            <span>En pantalla&nbsp;·</span>
+            <span key={now} className="finale__clip">
+              {[clip.client, clip.title].filter(Boolean).join(' — ')}
+            </span>
           </p>
         )}
       </div>

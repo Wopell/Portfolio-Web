@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap, ScrollTrigger, prefersReducedMotion } from '../../lib/gsap';
+import { useSmoothScrollY } from '../../lib/scrollSpring';
 import './blackhole.css';
 
 /**
@@ -13,7 +14,8 @@ import './blackhole.css';
  *     negra con espesor. Bascula desde su borde de arriba hacia el fondo (en
  *     perspectiva, se ve su canto) y por abajo sube la galería: entra recién
  *     cuando la losa empieza a irse, nunca antes (ver margin-bottom en el CSS).
- * Atado al scroll (scrub). Con reduced-motion queda el piso quieto en isométrico.
+ * Atado al scroll con el mismo resorte que el zoom de la intro (scrollSpring.ts): la escena
+ * va unos cuadros detrás y lo alcanza sin saltos. Con reduced-motion queda el piso quieto en isométrico.
  */
 
 const WORD = 'CREATIVE';
@@ -27,6 +29,7 @@ export const BlackHole: React.FC = () => {
   const shadeRef = useRef<HTMLDivElement>(null);
   const fogRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
+  const smoothY = useSmoothScrollY();
 
   useEffect(() => {
     const root = rootRef.current;
@@ -40,12 +43,14 @@ export const BlackHole: React.FC = () => {
     if (!root || !tilt || !spin || !word || !slab || !shade || !fog || !back || prefersReducedMotion()) return;
     const letters = [...word.querySelectorAll<HTMLElement>('[data-letter]')];
     /* la galería (la sección que sigue): oculta hasta que la losa empieza a irse.
-       El scrub va unos cuadros detrás del scroll, así que en una bajada rápida la
+       La escena va unos cuadros detrás del scroll, así que en una bajada rápida la
        galería puede quedar debajo de la escena antes de tiempo; si la escena no
        llega a pintarse entera, no tiene que verse nada de la galería por el hueco.
        Solo opacidad (no visibility): sigue en el orden de Tab y para lectores de
        pantalla; al enfocarla, el navegador baja y la línea de tiempo la muestra */
     const gallery = root.nextElementSibling as HTMLElement | null;
+
+    let off = () => {};
 
     const ctx = gsap.context(() => {
       // punto de partida explícito (el mismo que el CSS): isométrico
@@ -66,16 +71,7 @@ export const BlackHole: React.FC = () => {
         return (Math.max(window.innerWidth, window.innerHeight) * 1.35) / hole;
       };
 
-      const tl = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: root,
-          start: 'top top',
-          end: 'bottom bottom',
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-        },
-      });
+      const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
 
       // 1. las letras caen en orden de lectura (ease-in: gravedad, no interfaz)
       letters.forEach((el, k) => {
@@ -103,14 +99,32 @@ export const BlackHole: React.FC = () => {
       //    debajo, la galería se aclara a medida que la losa se va
       tl.to(slab, { rotationX: -90, ease: 'power1.inOut', duration: 0.3 }, 0.64);
       tl.to(shade, { autoAlpha: 0, duration: 0.3 }, 0.64);
+
+      // ScrollTrigger solo mide el recorrido; el avance lo pone el resorte
+      const render = (st: ScrollTrigger) => {
+        const p = (smoothY.get() - st.start) / Math.max(1, st.end - st.start);
+        tl.progress(Math.max(0, Math.min(1, p)));
+      };
+      const st = ScrollTrigger.create({
+        trigger: root,
+        start: 'top top',
+        end: 'bottom bottom',
+        onRefresh: (self) => {
+          tl.progress(0).invalidate(); // vuelve a medir a dónde caen las letras y cuánto crece el pozo
+          render(self);
+        },
+      });
+      render(st);
+      off = smoothY.on('change', () => render(st));
     }, root);
 
     const id = window.setTimeout(() => ScrollTrigger.refresh(), 600);
     return () => {
       window.clearTimeout(id);
+      off();
       ctx.revert();
     };
-  }, []);
+  }, [smoothY]);
 
   return (
     <section ref={rootRef} className="bh" aria-hidden="true">

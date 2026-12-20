@@ -1,12 +1,12 @@
 import { useLocation, Routes, Route } from 'react-router-dom';
-import { useEffect, useLayoutEffect } from 'react';
+import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import Navbar from './components/Navbar';
 import Home from './components/Home';
-import WorksPage from './components/WorksPage';
 import NotFound from './components/NotFound';
 import { WorksStateProvider } from './context/WorksStateContext';
 import DevDataToggle from './components/DevDataToggle';
+import { WorksPage } from './lib/worksPage';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -28,15 +28,19 @@ export default function App() {
     // reduced-motion del sistema: motion saca transformaciones y deja fundidos
     <MotionConfig reducedMotion="user">
       <WorksStateProvider>
-        <div className="selection:bg-white selection:text-black bg-black min-h-screen">
+        <div className="selection:bg-white selection:text-black min-h-screen">
           <ScrollToTop />
           <Navbar />
-          <Routes>
-            <Route path="/" element={<Home activeTab="works" />} />
-            <Route path="/about" element={<Home activeTab="about" />} />
-            <Route path="/works" element={<WorksPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          {/* al navegar, la página anterior queda a la vista hasta que la nueva está lista;
+              entrando directo a /works se ve el papel liso */}
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/" element={<Home activeTab="works" />} />
+              <Route path="/about" element={<Home activeTab="about" />} />
+              <Route path="/works" element={<WorksPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
           {import.meta.env.DEV && <DevDataToggle />}
         </div>
       </WorksStateProvider>

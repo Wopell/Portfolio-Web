@@ -16,7 +16,7 @@
   --ab-teal-soft: #a8d0c9;
   --ab-brown: #4a3425;
   --ab-brown-ink: #7a5b42;
-  --ab-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ab-ease: var(--arch-ease);
   --ab-pad: clamp(16px, 4vw, 72px);
   --ab-edge: calc(max(0px, (100vw - 1600px) / 2) + var(--ab-pad));
   --ab-gap: 24px;
@@ -497,16 +497,35 @@
     #e4dccb;
 }
 
-/* una sola línea: las polaroids se enciman y un epígrafe largo quedaría tapado */
 .ab__pola figcaption {
-  overflow: hidden;
   padding: 12px 2px 16px;
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.25;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+}
+
+/* las polaroids se enciman y un epígrafe más largo quedaría tapado: dos líneas en el
+   teléfono (una detrás de otra) y una en el collage de escritorio */
+.ab__pola figcaption span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 359px) {
+  .ab__pola figcaption {
+    letter-spacing: 0;
+  }
+}
+
+@media (min-width: 700px) {
+  .ab__pola figcaption span {
+    -webkit-line-clamp: 1;
+  }
 }
 
 .ab__pola--1 {
@@ -658,15 +677,20 @@
   margin-top: 56px;
 }
 
-.ab__loop video {
-  display: block;
-  width: 100%;
-  height: auto;
+.ab__loop-media {
+  position: relative;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: 16px;
   background: #120d09;
   box-shadow: 0 30px 60px -24px rgba(0, 0, 0, 0.55);
+}
+
+.ab__loop-media > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .ab__loop figcaption {
@@ -924,6 +948,10 @@
   .ab__slot-bar i,
   .ab__channel-arrow {
     transition: none;
+  }
+  .ab__channel:hover .ab__channel-arrow {
+    transform: none;
+    transition: opacity 180ms ease;
   }
   /* el color del canal sigue; sin escala al apretar */
   .ab__channel {

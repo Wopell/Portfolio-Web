@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { asset } from '../../lib/asset';
+import { gsap } from '../../lib/gsap';
 import './display.css';
 
 /**
@@ -75,6 +76,7 @@ const Track: React.FC<{ copy?: boolean; near: boolean }> = ({ copy, near }) => (
    (así ninguno aparece tarde al entrar por el borde) */
 export const ClientsLine: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
+  const beltRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -83,9 +85,17 @@ export const ClientsLine: React.FC = () => {
     io.observe(el);
     return () => io.disconnect();
   }, [near]);
+
+  /* con mouse, la tira frena y vuelve a arrancar de a poco (como las órbitas del planeta),
+     en vez de clavarse. Es la misma animación de CSS: solo cambia su velocidad */
+  const ease = (to: number) => (e: React.PointerEvent) => {
+    const run = beltRef.current?.getAnimations()[0]; // con reduced-motion no hay
+    if (!run || e.pointerType !== 'mouse') return;
+    gsap.to(run, { playbackRate: to, duration: 0.3, ease: 'none', overwrite: true });
+  };
   return (
-    <div ref={ref} className="logos">
-      <div className="logos__belt">
+    <div ref={ref} className="logos" onPointerEnter={ease(0)} onPointerLeave={ease(1)}>
+      <div ref={beltRef} className="logos__belt">
         <Track near={near} />
         <Track copy near={near} />
       </div>

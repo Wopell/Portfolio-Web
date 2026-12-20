@@ -1,0 +1,25 @@
+# Se sube solo lo que el sitio necesita. Todo lo demás (el CV, docs/, shots/, herramientas)
+# queda en la computadora: para sumar algo hay que nombrarlo acá.
+/*
+!/api
+!/public
+!/src
+!/scripts
+/scripts/*
+!/scripts/rutas.mjs
+!/index.html
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/vite.config.ts
+!/vercel.json
+
+# originales y pruebas que la página no usa
+/public/Brand
+/public/ref
+/public/landscapes
+/public/earth-mask.png
+/public/earth-mask-2048.png
+/public/background.png
+/public/referencia_aprobada_1920px.png
+/public/serif_preview.html

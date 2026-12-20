@@ -1,34 +1,53 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { PlanetHero, ORBIT_LABELS, CONFIG, type PlanetHeroHandle, type OrbitFramePos, type OrbitItem } from '../PlanetHero';
+import { PlanetHero, type PlanetHeroHandle, type OrbitFramePos } from '../PlanetHero';
+import { PLANET_TAGS, PLANET_DECOR, type PlanetTag } from '../../data/planet-tags';
+import { createPlanetTagsGL, type PlanetTagsGL, type TagSprite } from './planetTagsGL';
 
 /**
  * PlanetSection — el planeta como sección propia, con aire arriba y abajo para que
  * ninguna órbita pase por debajo del hero.
  *
- * Las órbitas no están dibujadas enteras: detrás de cada objeto queda un rastro
+ * Alrededor giran las etiquetas (planet-tags.ts): formas animadas pintadas en un solo
+ * lienzo WebGL por encima del globo (planetTagsGL.ts), con el nombre y el clic en el DOM
+ * (PlanetHero). Lo que pasa por detrás se recorta con el disco del globo.
+ *
+ * Las órbitas no están dibujadas enteras: detrás de cada etiqueta queda un rastro
  * punteado sobre su elipse real, que se va desvaneciendo. Los puntos están fijos en
- * la órbita (el objeto los va dejando) y arrancan a unos px del borde del objeto, así
- * no se ve de dónde nacen aunque el objeto esté detrás y semitransparente. Lo que está
- * delante del globo se dibuja encima del globo; lo que está detrás, debajo (el disco
- * lo tapa). Cada tanto un cometa cruza por detrás. Un solo rAF: el de PlanetHero.
+ * la órbita (la etiqueta los va dejando) y arrancan a unos px de su borde. El satélite de
+ * Diseño, en vez de puntos, deja manchas de pintura. Cada tanto un cometa cruza por
+ * detrás. Un solo rAF: el de PlanetHero.
  */
 
 const INK = '25, 21, 16';
-const N_DECOR = ORBIT_LABELS.length; // órbitas 0..3: objetos decorativos
-const N_ITEMS = N_DECOR + CONFIG.circleOrbits.length; // 4..7: círculos de trabajos
-const ORBITS: OrbitItem[] = [...ORBIT_LABELS, ...CONFIG.circleOrbits];
+const N_ITEMS = PLANET_TAGS.length;
+/* órbitas con rastro: las etiquetas y, después, los objetos decorativos (mismo orden que PlanetHero) */
+const ORBITS = [...PLANET_TAGS, ...PLANET_DECOR].map((t) => t.orbit);
+const N_TRAILS = ORBITS.length;
 
 /* rastro punteado */
-const isCircle = (i: number) => i >= N_DECOR;
-const TRAIL_SPAN = (i: number) => (isCircle(i) ? 0.42 : 0.3) * Math.PI * 2; // 151° círculos, 108° objetos
-const DOT_STEP_PX = (i: number) => (isCircle(i) ? 9 : 10); // separación entre puntos sobre la órbita
-const DOT_SIZE = (i: number) => (isCircle(i) ? 2.6 : 2); // diámetro del punto
-const TRAIL_ALPHA = (i: number) => (isCircle(i) ? 0.55 : 0.4);
-const HEAD_GAP = 8; // px libres entre el borde del objeto y el primer punto
+const TRAIL_SPAN = 0.3 * Math.PI * 2; // 108°
+const DOT_STEP_PX = 9; // separación entre puntos sobre la órbita
+const DOT_SIZE = 2.4; // diámetro del punto
+const TRAIL_ALPHA = 0.5;
+const HEAD_GAP = 9; // px libres entre el borde de la forma y el primer punto
 const BUCKETS = 8; // tramos de opacidad, del más viejo al más nuevo
 
+/* manchas del satélite */
+const SAT = PLANET_TAGS.findIndex((t) => t.shape === 'satellite');
+const STAINS = 11;
+const STAIN_STEP = 0.25; // rad entre manchas: una cada 1,9 s
+const STAIN_LIFE = STAINS * STAIN_STEP;
+const noise = (n: number, k: number) => {
+  const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
 /* punto de una órbita en el ángulo t (misma cuenta que projectOrbit), en px de pantalla */
-const orbitPoint = (o: OrbitItem, t: number, R: number, hx: number) => {
+const orbitPoint = (o: PlanetTag['orbit'], t: number, R: number, hx: number) => {
   const r = o.radiusMultiplier * R;
   const x0 = r * Math.cos(t);
   const y0 = r * Math.sin(t);
@@ -38,6 +57,11 @@ const orbitPoint = (o: OrbitItem, t: number, R: number, hx: number) => {
   const sz = Math.sin(o.tiltZ);
   return { x: (x0 * cz - y1 * sz) * hx, y: -(x0 * sz + y1 * cz), z };
 };
+
+/* el punto más alto de las órbitas, en radios: cuánto tiene que sobresalir el lienzo */
+const REACH_Y = Math.max(
+  ...PLANET_TAGS.map(({ orbit: o }) => o.radiusMultiplier * Math.hypot(Math.sin(o.tiltZ), Math.cos(o.tiltX) * Math.cos(o.tiltZ)))
+);
 
 /* cometa: recorridos en radios del planeta (x a la derecha, y hacia abajo) */
 // (el contenedor del planeta recorta a ±1.85 radios en desktop: el cometa nace y
@@ -49,26 +73,6 @@ const COMET_PATHS = [
 ];
 const COMET_MS = 1300;
 const COMET_GAP = () => 9000 + Math.random() * 7000;
-
-const INK_MARK = '#191510';
-
-const MarkPlus: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg width={12} height={12} viewBox="0 0 12 12" fill="none" aria-hidden="true" className={className}>
-    <path d="M6 1v10M1 6h10" stroke={INK_MARK} strokeWidth="1.2" strokeLinecap="round" />
-  </svg>
-);
-
-const MarkX: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg width={11} height={11} viewBox="0 0 12 12" fill="none" aria-hidden="true" className={className}>
-    <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke={INK_MARK} strokeWidth="1.2" strokeLinecap="round" />
-  </svg>
-);
-
-const MarkStar: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg width={14} height={14} viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-    <path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M3.8 12.2l8.4-8.4" stroke={INK_MARK} strokeWidth="1.1" strokeLinecap="round" />
-  </svg>
-);
 
 /* Blanco del hero → papel en una sola curva (easeOutCubic muestreada; sin escalones). */
 const HERO_FADE = `linear-gradient(to bottom, ${[0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]
@@ -85,18 +89,37 @@ export const PlanetSection: React.FC = () => {
   const [reduced] = useState(prefersReduced);
 
   // tamaño del contenedor del planeta: las capas centran su origen ahí
-  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [box, setBox] = useState({ w: 0, h: 0, pad: 0 });
   const boxRef = useRef(box);
   boxRef.current = box;
+  const padRef = useRef(0);
+  padRef.current = box.pad; // lo que el lienzo de las formas sobresale arriba y abajo
+
+  // formas
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glRef = useRef<PlanetTagsGL | null>(null);
+  const [flat, setFlat] = useState(false); // sin WebGL2: bolas de color plano
+  const lastPos = useRef<OrbitFramePos[] | null>(null);
+  const sprites = useRef<TagSprite[]>(
+    Array.from({ length: N_ITEMS + STAINS }, (_, i) => ({
+      shape: PLANET_TAGS[i]?.shape ?? 'stain',
+      x: 0, y: 0, size: 0, alpha: 0, z: 0, hover: 0, aux: 0, seed: 0, lookX: 0, lookY: 0,
+      time: i * 1.7 + 0.9, // cada una arranca en otro punto de su ciclo
+    }))
+  );
+  const clock = useRef({ t: 0, last: 0 });
+  // hacia dónde mira el ojo: el cursor o, si no hay, un punto que cambia cada tanto
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const gaze = useRef({ x: 0, y: 0 });
 
   // rastros: grupo por [item][layer] (lleva el parallax) y trazos por [item][bucket][layer]
   const groupRefs = useRef<(SVGGElement | null)[]>([]);
   const trailRefs = useRef<(SVGPathElement | null)[]>([]);
   // último punto más nuevo dibujado por objeto (solo se rearma cuando cambia)
-  const lastDot = useRef<number[]>(Array(N_ITEMS).fill(NaN));
-  const lastPara = useRef<string[]>(Array(N_ITEMS).fill(''));
+  const lastDot = useRef<number[]>(Array(N_TRAILS).fill(NaN));
+  const lastPara = useRef<string[]>(Array(N_TRAILS).fill(''));
   // diámetro en reposo de cada objeto (para dejar libre su borde)
-  const sizes = useRef<number[]>(Array(N_ITEMS).fill(0));
+  const sizes = useRef<number[]>(Array(N_TRAILS).fill(0));
   const dirty = useRef(true);
 
   // cometa
@@ -105,16 +128,108 @@ export const PlanetSection: React.FC = () => {
   const cometGrad = useRef<SVGLinearGradientElement>(null);
   const comet = useRef({ start: 0, next: 0, path: 0 });
 
+  /* las formas, en la posición que PlanetHero acaba de calcular */
+  const paint = useCallback(
+    (pos: OrbitFramePos[], now: number, R: number) => {
+      const gl = glRef.current;
+      const { w, h } = boxRef.current;
+      const cv = canvasRef.current;
+      if (!gl || !w || !cv) return;
+      const dt = clock.current.last ? Math.min(0.05, (now - clock.current.last) / 1000) : 0;
+      clock.current.last = now;
+      if (!reduced) clock.current.t += dt;
+      const cx = w / 2;
+      const cy = h / 2 + padRef.current;
+      const list = sprites.current;
+
+      for (let i = 0; i < N_ITEMS; i++) {
+        const p = pos[i];
+        const s = list[i];
+        s.x = cx + p.x;
+        s.y = cy + p.y;
+        s.z = p.zNorm;
+        s.size = sizes.current[i] * p.scale * p.grow;
+        s.alpha = p.opacity;
+        s.hover = p.hover;
+        if (!reduced) s.time += dt * (1 + 0.9 * p.hover); // con hover se acelera, sin saltos
+        if (s.shape === 'eye') {
+          const m = pointer.current;
+          const step = Math.floor(clock.current.t / 1.7);
+          let tx = (noise(step, 1) - 0.5) * 1.7;
+          let ty = (noise(step, 2) - 0.5) * 1.3;
+          if (m) {
+            const dx = m.x - s.x;
+            const dy = s.y - m.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const k = Math.min(1, d / 170) / d;
+            tx = dx * k;
+            ty = dy * k;
+          }
+          const ease = reduced ? 0 : 1 - Math.exp(-dt / 0.07);
+          gaze.current.x += (tx - gaze.current.x) * ease;
+          gaze.current.y += (ty - gaze.current.y) * ease;
+          s.lookX = gaze.current.x;
+          s.lookY = gaze.current.y;
+        }
+      }
+
+      // el satélite apunta hacia donde va y junta la gota de la próxima mancha
+      let count = N_ITEMS;
+      const p = pos[SAT];
+      const o = PLANET_TAGS[SAT].orbit;
+      const dir = o.direction >= 0 ? 1 : -1;
+      const turn = (dir * p.angle) / STAIN_STEP;
+      const newest = Math.floor(turn);
+      const a = orbitPoint(o, p.angle, R, p.hx);
+      const b = orbitPoint(o, p.angle + dir * 0.02, R, p.hx);
+      const sat = list[SAT];
+      const head = Math.atan2(a.y - b.y, b.x - a.x);
+      sat.aux = reduced ? -0.4 : 0.5 * Math.sin(head); // se inclina con el rumbo, sin darse vuelta
+      sat.lookX = turn - newest;
+      sat.seed = newest + 1;
+      if (!reduced) {
+        for (let k = 0; k < STAINS; k++) {
+          const id = newest - k;
+          const t = dir * id * STAIN_STEP;
+          const since = dir * (p.angle - t); // rad desde que cayó
+          const age = since / STAIN_LIFE;
+          if (age < 0 || age > 1) continue;
+          const q = orbitPoint(o, t, R, p.hx);
+          const z = q.z / (o.radiusMultiplier * R);
+          const s = list[count++];
+          s.shape = 'stain';
+          s.x = cx + q.x + p.paraX;
+          s.y = cy + q.y + p.paraY + sizes.current[SAT] * 0.36; // donde colgaba la gota
+          s.z = z - 0.02;
+          // cae y se estira de golpe (nunca desde cero), después queda
+          const pop = 1 - Math.pow(1 - Math.min(1, since / 0.07), 3);
+          s.size = sizes.current[SAT] * (0.3 + 0.26 * noise(id, 5)) * (1 + 0.2 * z) * (0.55 + 0.45 * pop);
+          s.alpha = Math.min(1, since / 0.02) * (z < 0 ? 1 + 0.3 * z : 1);
+          s.aux = age;
+          s.seed = id;
+          s.time = 0;
+          s.hover = 0;
+        }
+      }
+      gl.draw(list, count, { x: cx, y: cy, r: R }, clock.current.t);
+    },
+    [reduced]
+  );
+
   const onOrbitFrame = useCallback((pos: OrbitFramePos[]) => {
     const now = performance.now();
     const R = heroRef.current?.getPlanetMetrics().radius ?? 0;
     if (!R) return;
+    lastPos.current = pos;
+    paint(pos, now, R);
+    if (reduced) return; // sin rastros ni cometa
     const force = dirty.current;
     dirty.current = false;
 
     // 1. rastros punteados
     const segs: string[] = Array(BUCKETS * 2);
-    for (let i = 0; i < N_ITEMS; i++) {
+    for (let i = 0; i < N_TRAILS; i++) {
+      if (i === SAT) continue; // deja manchas, no puntos
       const p = pos[i];
       const o = ORBITS[i];
 
@@ -127,14 +242,14 @@ export const PlanetSection: React.FC = () => {
       }
 
       // los puntos están en ángulos fijos de la órbita: se rearma solo al pasar al siguiente
-      const step = DOT_STEP_PX(i) / (o.radiusMultiplier * R);
+      const step = DOT_STEP_PX / (o.radiusMultiplier * R);
       const dir = o.direction >= 0 ? 1 : -1;
       const newest = dir > 0 ? Math.floor(p.angle / step) : Math.ceil(p.angle / step);
       if (!force && newest === lastDot.current[i]) continue;
       lastDot.current[i] = newest;
 
       for (let s = 0; s < segs.length; s++) segs[s] = '';
-      const span = TRAIL_SPAN(i);
+      const span = TRAIL_SPAN;
       const n = Math.floor(span / step);
       // centro del objeto sin parallax y radio libre alrededor
       const ox = p.x - p.paraX;
@@ -202,24 +317,27 @@ export const PlanetSection: React.FC = () => {
     dot.setAttribute('cx', x.toFixed(1));
     dot.setAttribute('cy', y.toFixed(1));
     dot.setAttribute('opacity', op);
-  }, []);
+  }, [paint, reduced]);
 
   // tamaño del contenedor del planeta (las capas viven adentro) y de cada objeto
   const measure = useCallback(() => {
     const el = document.querySelector<HTMLElement>('[data-section="planet"] [data-planet-canvas-wrap]');
     if (!el) return;
-    const items = [...el.querySelectorAll<HTMLElement>(':scope > .absolute.will-change-transform')];
-    items.forEach((it, i) => {
-      if (i >= N_ITEMS) return;
-      // círculo: el diámetro de la lente (sin la plaquita); objeto: su lado mayor
-      // (offsetWidth no incluye la escala de profundidad: esa se aplica en cada cuadro)
-      const lens = isCircle(i) ? it.querySelector<HTMLElement>('div') : it;
-      sizes.current[i] = lens ? Math.max(lens.offsetWidth, lens.offsetHeight) : 0;
+    // offsetWidth no incluye la escala de profundidad: esa se aplica en cada cuadro
+    el.querySelectorAll<HTMLElement>('[data-tag-shape]').forEach((it, i) => {
+      sizes.current[i] = it.offsetWidth;
+    });
+    el.querySelectorAll<HTMLElement>('[data-decor]').forEach((it, i) => {
+      sizes.current[N_ITEMS + i] = it.offsetWidth;
     });
     dirty.current = true;
     const w = el.clientWidth;
     const h = el.clientHeight;
-    if (w !== boxRef.current.w || h !== boxRef.current.h) setBox({ w, h });
+    const R = heroRef.current?.getPlanetMetrics().radius ?? 0;
+    const size = Math.max(0, ...sizes.current.slice(0, N_ITEMS));
+    const pad = Math.max(0, Math.ceil(REACH_Y * R + size * 1.35 - h / 2));
+    const b = boxRef.current;
+    if (w !== b.w || h !== b.h || pad !== b.pad) setBox({ w, h, pad });
   }, []);
 
   useEffect(() => {
@@ -243,10 +361,66 @@ export const PlanetSection: React.FC = () => {
     dirty.current = true;
   }, [box]);
 
+  // el lienzo de las formas
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const repaint = () => {
+      const R = heroRef.current?.getPlanetMetrics().radius ?? 0;
+      if (lastPos.current && R) paint(lastPos.current, performance.now(), R);
+    };
+    const gl = createPlanetTagsGL(cv, repaint);
+    if (!gl) {
+      setFlat(true);
+      return;
+    }
+    glRef.current = gl;
+    gl.resize(boxRef.current.w, boxRef.current.h + boxRef.current.pad * 2);
+    // quieto (reduced-motion) no hay cuadros: se vuelve a pintar cuando terminan de compilar
+    let timer = 0;
+    const wait = () => {
+      const done = gl.ready();
+      repaint();
+      if (!done) timer = window.setTimeout(wait, 60);
+    };
+    if (reduced) wait();
+    return () => {
+      window.clearTimeout(timer);
+      glRef.current = null;
+      gl.destroy();
+    };
+  }, [paint, reduced]);
+
+  useEffect(() => {
+    if (!glRef.current || !box.w) return;
+    glRef.current.resize(box.w, box.h + box.pad * 2);
+    const R = heroRef.current?.getPlanetMetrics().radius ?? 0;
+    if (lastPos.current && R) paint(lastPos.current, performance.now(), R);
+  }, [box, paint]);
+
+  // el cursor, para el ojo (solo mouse; en el teléfono mira solo)
+  useEffect(() => {
+    if (reduced) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || !canvasRef.current) return;
+      const r = canvasRef.current.getBoundingClientRect();
+      pointer.current = e.clientY > r.top && e.clientY < r.bottom ? { x: e.clientX - r.left, y: e.clientY - r.top } : null;
+    };
+    const leave = () => {
+      pointer.current = null;
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', leave);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', leave);
+    };
+  }, [reduced]);
+
   const center = `translate(${(box.w / 2).toFixed(1)} ${(box.h / 2).toFixed(1)})`;
 
   const trails = (layer: Layer) =>
-    Array.from({ length: N_ITEMS }, (_, i) => (
+    Array.from({ length: N_TRAILS }, (_, i) => (
       <g
         key={`g-${i}`}
         ref={(el) => {
@@ -262,8 +436,8 @@ export const PlanetSection: React.FC = () => {
                 trailRefs.current[(i * BUCKETS + b) * 2 + layer] = el;
               }}
               fill="none"
-              stroke={`rgba(${INK}, ${(TRAIL_ALPHA(i) * a).toFixed(3)})`}
-              strokeWidth={(DOT_SIZE(i) * (0.7 + 0.3 * a)).toFixed(2)}
+              stroke={`rgba(${INK}, ${(TRAIL_ALPHA * a).toFixed(3)})`}
+              strokeWidth={(DOT_SIZE * (0.7 + 0.3 * a)).toFixed(2)}
               strokeLinecap="round"
             />
           );
@@ -288,12 +462,16 @@ export const PlanetSection: React.FC = () => {
       </svg>
     ) : null;
 
-  const over =
-    !reduced && box.w > 0 ? (
-      <svg className="absolute inset-0" width={box.w} height={box.h} style={{ overflow: 'visible' }}>
-        <g transform={center}>{trails(1)}</g>
-      </svg>
-    ) : null;
+  const over = (
+    <>
+      {!reduced && box.w > 0 && (
+        <svg className="absolute inset-0" width={box.w} height={box.h} style={{ overflow: 'visible' }}>
+          <g transform={center}>{trails(1)}</g>
+        </svg>
+      )}
+      <canvas ref={canvasRef} className="absolute left-0 max-w-none" style={{ top: -box.pad, width: box.w, height: box.h + box.pad * 2 }} />
+    </>
+  );
 
   return (
     <section
@@ -309,49 +487,23 @@ export const PlanetSection: React.FC = () => {
           para controlar el aire hero→globo desde aquí, vía data-attribute estable */}
       <style>{`[data-section="planet"] [data-planet-canvas-wrap] { margin-top: 0; }`}</style>
 
-      {/* 1. Papel cuadriculado con bordes difuminados en los 4 lados (sin cortes duros) */}
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none" style={{ zIndex: 0 }}>
-        <div
-          className="w-full h-full"
-          style={{
-            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
-            maskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
-          }}
-        >
-          <div
-            className="w-full h-full paper-grid bg-[var(--color-paper,#efece1)]"
-            style={{
-              WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)',
-              maskImage: 'linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* 1b. Transición hero→papel: el blanco del hero continúa y se disuelve sobre el papel */}
+      {/* 1. Transición hero→papel: el blanco del hero continúa y se disuelve sobre el papel de la
+          página (el mismo cuadriculado de todo /works; las misceláneas flotan entre los dos) */}
       <div
         aria-hidden="true"
+        data-hero-fade=""
         className="absolute inset-x-0 top-0 pointer-events-none select-none h-[22svh] sm:h-[34svh]"
         style={{ background: HERO_FADE, zIndex: 0 }}
       />
 
-      {/* 2. Marcas tenues perimetrales (fuera del alcance de las órbitas) */}
-      <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none overflow-hidden" style={{ zIndex: 2 }}>
-        <MarkStar className="hidden md:block absolute left-[8%] top-[18%] opacity-35" />
-        <MarkPlus className="hidden md:block absolute left-[18%] top-[24%] opacity-35" />
-        <MarkX className="hidden md:block absolute left-[12%] top-[44%] opacity-30" />
-        <MarkPlus className="hidden sm:block absolute left-[9%] bottom-[22%] opacity-35" />
-        <MarkX className="hidden lg:block absolute left-[30%] bottom-[4%] opacity-35" />
-        <MarkPlus className="hidden sm:block absolute right-[14%] top-[20%] opacity-35" />
-        <MarkX className="hidden md:block absolute right-[16%] top-[30%] opacity-30" />
-        <span className="hidden md:inline-flex absolute right-[4%] top-[44%] gap-1.5 opacity-35">
-          <span className="w-1 h-1 rounded-full bg-[#191510]" />
-          <span className="w-1 h-1 rounded-full bg-[#191510]" />
-        </span>
-        <span className="hidden sm:inline-block absolute right-[7%] bottom-[16%] w-1 h-1 rounded-full bg-[#191510] opacity-35" />
-      </div>
+      {/* 1b. Papel→piso: el cuadriculado se apaga antes de CREATIVE, que arranca en papel liso */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 pointer-events-none select-none h-[120px] sm:h-[200px]"
+        style={{ background: 'linear-gradient(to bottom, rgba(242, 239, 230, 0), #f2efe6)', zIndex: 0 }}
+      />
 
-      {/* 3. Planeta (el globo no se toca) */}
+      {/* 2. Planeta (el globo no se toca) */}
       <div
         className="relative w-full max-w-[1280px] mx-auto px-2 sm:px-4 overflow-visible"
         style={{ isolation: 'isolate', zIndex: 'var(--z-planet, 10)' }}
@@ -366,7 +518,7 @@ export const PlanetSection: React.FC = () => {
             zIndex: 0,
           }}
         />
-        <PlanetHero ref={heroRef} onOrbitFrame={onOrbitFrame} under={under} over={over} />
+        <PlanetHero ref={heroRef} onOrbitFrame={onOrbitFrame} under={under} over={over} flat={flat} />
       </div>
     </section>
   );

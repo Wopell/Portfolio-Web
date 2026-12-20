@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { gsap, prefersReducedMotion } from "../lib/gsap";
 import { asset } from "../lib/asset";
+import { loadWorksPage } from "../lib/worksPage";
 import { MotionValue, useMotionValueEvent, useTransform, motion } from "motion/react";
 
 
@@ -12,11 +13,18 @@ const CONFIG = {
   // La cámara entra en la barra blanca de censura hasta llenar la pantalla en el
   // fotograma ~54; los siguientes (niebla gris → negro) ya no se usan ni se cargan.
   TOTAL_FRAMES: 54,
-  EXTENSION: "webp",   // File extension
-  getFileName: (index: number) => {
-    const paddedIndex = index.toString().padStart(4, "0");
-    return `${paddedIndex} copia.${CONFIG.EXTENSION}`;
-  }
+};
+
+/** medida de los fotogramas completos */
+const FRAME = { width: 1920, height: 1080 };
+/** Dos juegos de fotogramas: el completo y, para pantallas verticales, el mismo recortado al
+ *  centro (864×1080, en scroll/m). En un teléfono la foto se ajusta por el alto y solo se ve esa
+ *  franja: se dibuja igual y se baja menos de la mitad. */
+const TALL_MAX_ASPECT = 864 / 1080;
+type FrameSet = "full" | "tall";
+const frameUrl = (set: FrameSet, i: number) => {
+  const n = (i + 1).toString().padStart(4, "0");
+  return encodeURI(asset(set === "tall" ? `/${CONFIG.FOLDER_NAME}/m/${n}.webp` : `/${CONFIG.FOLDER_NAME}/${n} copia.webp`));
 };
 
 /** recorrido de la intro en alturas de pantalla (antes 4) */
@@ -105,55 +113,115 @@ function getHeroTextMaskPath(p: number, isMobile: boolean) {
   `.replace(/\s+/g, " ").trim();
 }
 
-/* Fotogramas: se cargan una sola vez por visita (sobreviven al ir y volver de /works).
+/* Fotogramas: se bajan una sola vez por visita (sobreviven al ir y volver de /works).
    Primero el 1, con prioridad alta: con él ya se ve la foto y el texto, sin pantalla
    de carga. Después el resto, en orden y de a 6 a la vez; mientras tanto se dibuja el
-   fotograma cargado más cercano al que pide el scroll. */
+   fotograma más cercano al que pide el scroll. En «Sobre mí» y con reduced-motion la foto
+   queda quieta: se baja solo el 1.
+   Se guardan comprimidos y se descomprimen aparte (createImageBitmap), unos pocos alrededor
+   del que se ve: si los descomprime el navegador al dibujarlos, cada foto nueva traba el
+   zoom ~20 ms; y los 54 abiertos a la vez serían 450 MB. */
+const OPEN_BEHIND = 4;
+const OPEN_AHEAD = 6;
 const frameStore = {
-  frames: [] as (HTMLImageElement | undefined)[],
-  started: false,
+  blobs: [] as (Blob | undefined)[],
+  open: new Map<number, ImageBitmap>(), // descomprimidos, listos para dibujar
+  opening: new Set<number>(),
+  center: 0, // el que pide el scroll
+  moving: false, // la intro en marcha; en «Sobre mí» y con reduced-motion alcanza con el 1
+  set: null as FrameSet | null,
+  first: null as Promise<void> | null, // el 1, ya pedido
+  rest: false, // los demás, ya pedidos
   listeners: new Set<(index: number) => void>(),
 };
 
-function startFrameLoading() {
-  if (frameStore.started) return;
-  frameStore.started = true;
-  const load = (i: number) =>
-    new Promise<void>((resolve) => {
-      const img = new Image();
-      img.decoding = "async";
-      if (i === 0) img.setAttribute("fetchpriority", "high");
-      img.src = encodeURI(asset(`/${CONFIG.FOLDER_NAME}/${CONFIG.getFileName(i + 1)}`));
-      img
-        .decode()
-        .then(() => {
-          frameStore.frames[i] = img;
-          frameStore.listeners.forEach((fn) => fn(i));
-        })
-        .catch((e) => console.error(`Error loading frame ${i + 1}:`, e))
-        .finally(resolve);
-    });
-  load(0).then(() => {
+/** el 1 queda siempre abierto: es el que se ve al volver */
+const inWindow = (i: number) =>
+  i === 0 || (frameStore.moving && i >= frameStore.center - OPEN_BEHIND && i <= frameStore.center + OPEN_AHEAD);
+
+function openFrame(i: number) {
+  const blob = frameStore.blobs[i];
+  if (!blob || frameStore.open.has(i) || frameStore.opening.has(i)) return;
+  frameStore.opening.add(i);
+  createImageBitmap(blob)
+    .then((bmp) => {
+      if (!inWindow(i) || frameStore.blobs[i] !== blob) {
+        bmp.close();
+        return;
+      }
+      frameStore.open.set(i, bmp);
+      frameStore.listeners.forEach((fn) => fn(i));
+    })
+    .catch((e) => console.error(`Error opening frame ${i + 1}:`, e))
+    .finally(() => frameStore.opening.delete(i));
+}
+
+/** abre los de alrededor de `center` (del más cercano al más lejano) y cierra los que quedaron lejos */
+function openAround(center: number, moving: boolean) {
+  frameStore.center = center;
+  frameStore.moving = moving;
+  for (const [i, bmp] of frameStore.open) {
+    if (!inWindow(i)) {
+      bmp.close();
+      frameStore.open.delete(i);
+    }
+  }
+  for (let d = 0; d <= OPEN_AHEAD; d++) {
+    for (const i of [center + d, center - d]) if (inWindow(i)) openFrame(i);
+  }
+}
+
+/** pide los fotogramas que falten: el 1 y, si `all`, también el resto. Se puede llamar de nuevo
+ *  (al pasar de «Sobre mí» a la intro, al girar el teléfono): lo ya bajado no se repite */
+function loadFrames(all: boolean) {
+  const tall = window.innerWidth / window.innerHeight <= TALL_MAX_ASPECT;
+  // la primera vez, o si el teléfono giró y la franja angosta ya no llega a cubrir
+  if (!frameStore.set || (frameStore.set === "tall" && !tall)) {
+    frameStore.set = tall ? "tall" : "full";
+    frameStore.blobs = [];
+    frameStore.open.forEach((bmp) => bmp.close());
+    frameStore.open.clear();
+    frameStore.opening.clear();
+    frameStore.first = null;
+    frameStore.rest = false;
+  }
+  const set = frameStore.set;
+
+  const load = async (i: number) => {
+    try {
+      const res = await fetch(frameUrl(set, i), { priority: i === 0 ? "high" : "auto" });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      if (frameStore.set !== set) return;
+      frameStore.blobs[i] = blob;
+      if (inWindow(i)) openFrame(i);
+    } catch (e) {
+      console.error(`Error loading frame ${i + 1}:`, e);
+    }
+  };
+  frameStore.first ??= load(0);
+  if (!all || frameStore.rest) return;
+  frameStore.rest = true;
+  frameStore.first.then(() => {
+    loadWorksPage().catch(() => {}); // lo que sigue a la intro (si falla, se vuelve a pedir al entrar)
     let next = 1;
     const worker = async () => {
-      while (next < CONFIG.TOTAL_FRAMES) await load(next++);
+      while (next < CONFIG.TOTAL_FRAMES && frameStore.set === set) await load(next++);
     };
     for (let k = 0; k < 6; k++) worker();
   });
 }
 
-/** el fotograma cargado más cercano a `want` (prefiere los anteriores); -1 si no hay */
+/** el fotograma abierto más cercano a `want` (prefiere los anteriores); -1 si no hay */
 function nearestFrame(want: number) {
-  const f = frameStore.frames;
-  if (f[want]) return want;
+  const f = frameStore.open;
+  if (f.has(want)) return want;
   for (let d = 1; d < CONFIG.TOTAL_FRAMES; d++) {
-    if (want - d >= 0 && f[want - d]) return want - d;
-    if (want + d < CONFIG.TOTAL_FRAMES && f[want + d]) return want + d;
+    if (f.has(want - d)) return want - d;
+    if (f.has(want + d)) return want + d;
   }
   return -1;
 }
-
-const anyFrame = () => frameStore.frames.find(Boolean);
 
 export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress, isZoomDisabled = false }: ScrollytellingProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -167,7 +235,7 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
 
 
   // la foto entra (fundido de 600 ms) apenas hay un fotograma; sin pantalla de carga
-  const [ready, setReady] = useState(() => Boolean(anyFrame()));
+  const [ready, setReady] = useState(() => frameStore.open.size > 0);
   const [isMobile, setIsMobile] = useState(false);
   // reduced-motion: intro sin zoom. La imagen queda quieta en su marco (primer
   // fotograma, máscara y escala fijas) y el scroll solo maneja opacidades: el
@@ -189,8 +257,9 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
     still ? 1 : p <= 0.18 ? 1 : p >= 0.25 ? 0 : 1 - (p - 0.18) / 0.07
   );
 
-  // Translate outer frame background up along with document scroll when in About mode
-  const frameY = useTransform(scrollY, (y) => (isZoomDisabled ? -y : 0));
+  // en «Sobre mí» el marco y la foto son parte de la página y suben con ella (absolute):
+  // moverlos por JS detrás del scroll los hacía temblar contra el texto
+  const pin = isZoomDisabled ? "absolute" : "fixed";
 
   // Ref to track last rendered frame index to prevent duplicate canvas draws
   // (el que pide el scroll; el que se dibujó de verdad puede ser el cargado más cercano)
@@ -204,9 +273,10 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
 
+    openAround(index, !isZoomDisabled && !still);
     const at = nearestFrame(index);
     if (at < 0) return;
-    const texture = frameStore.frames[at]!;
+    const texture = frameStore.open.get(at)!;
 
     // el lienzo a la resolución real de la pantalla (hasta 2x): a 1x en un teléfono o
     // una Retina el retrato se veía blando
@@ -240,9 +310,9 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
       if (shown < 0 || Math.abs(i - want) < Math.abs(shown - want)) drawFrame(want);
     };
     frameStore.listeners.add(onFrame);
-    startFrameLoading();
     return () => {
       frameStore.listeners.delete(onFrame);
+      openAround(0, false); // en /works no hacen falta: libera la memoria
     };
   }, []);
 
@@ -307,9 +377,7 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
         const vw = window.innerWidth;
         // posición en pantalla de la barra: cover del fotograma + zoom del canvas
         // (desde el centro) + escala 1.05 del contenedor de parallax
-        const tex = anyFrame();
-        const tw = tex ? tex.width : 1920;
-        const th = tex ? tex.height : 1080;
+        const { width: tw, height: th } = FRAME;
         const fit = Math.max(vw / tw, vh / th);
         const sw = tw * fit;
         const sh = th * fit;
@@ -329,17 +397,13 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
     if (canvasWrapperRef.current) {
       canvasWrapperRef.current.style.opacity = opacity.toString();
       canvasWrapperRef.current.style.display = display;
-      if (isZoomDisabled) {
-        canvasWrapperRef.current.style.transform = `translate3d(0, -${latestScrollY}px, 0)`;
-      } else {
-        canvasWrapperRef.current.style.transform = "none";
-      }
     }
   };
 
   // primer dibujo (y cada vez que cambia el modo), con el fotograma que haya; los que
   // van llegando se dibujan solos (onFrame)
   useEffect(() => {
+    loadFrames(!isZoomDisabled && !still);
     lastRenderedFrameRef.current = -1;
     if (isZoomDisabled) {
       updateRenderState(scrollY.get(), 0);
@@ -347,13 +411,6 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
       updateRenderState(smoothScrollY.get(), smoothProgress.get());
     }
   }, [isZoomDisabled]);
-
-  // Subscribe to raw scrollY updates when in About mode to translate canvas wrapper up
-  useMotionValueEvent(scrollY, "change", (latestScrollY) => {
-    if (isZoomDisabled) {
-      updateRenderState(latestScrollY, 0);
-    }
-  });
 
   // Subscribe to spring motion value updates for smooth 60fps+ rendering with inertia in Works mode
   useMotionValueEvent(smoothScrollY, "change", (latestScrollY) => {
@@ -365,13 +422,15 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
   // Handle window resizes
   useEffect(() => {
     const handleResize = () => {
+      loadFrames(!isZoomDisabled && !still);
       lastRenderedFrameRef.current = -1; // Force redraw on resize
+      drawnFrameRef.current = -1; // y si cambió el juego de fotogramas, dibuja el primero que llegue
       updateRenderState(smoothScrollY.get(), smoothProgress.get());
     };
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, [smoothScrollY, smoothProgress]);
+  }, [smoothScrollY, smoothProgress, isZoomDisabled, still]);
 
   // Parallax del mouse: la imagen sigue al puntero con un retardo suave.
   // quickTo reutiliza un solo tween por eje (antes se creaba uno por cada
@@ -419,14 +478,14 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
 
       {/* Light White Outer Frame Background */}
       <motion.div 
-        className="fixed top-0 left-0 w-full h-screen pointer-events-none z-0 bg-[#f2efe6]"
-        style={{ opacity: frameOpacity, y: frameY }}
+        className={`${pin} top-0 left-0 w-full h-screen pointer-events-none z-0 bg-[#f2efe6]`}
+        style={{ opacity: frameOpacity }}
       />
 
       {/* Canvas Wrapper clipped with the stepped rounded SVG mask */}
       <motion.div
         ref={canvasWrapperRef}
-        className="fixed top-0 left-0 w-full h-screen pointer-events-none z-10 overflow-hidden"
+        className={`${pin} top-0 left-0 w-full h-screen pointer-events-none z-10 overflow-hidden`}
         style={{ clipPath: "url(#stepped-hero-mask)" }}
       >
         {/* Dedicated Mouse Parallax Container (Independent of Canvas Scroll Zoom) */}
@@ -435,7 +494,7 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
           <canvas
             ref={canvasRef}
             className="w-full h-full object-cover origin-center pointer-events-none"
-            style={{ opacity: ready ? 1 : 0, transition: "opacity 600ms cubic-bezier(0.23, 1, 0.32, 1)" }}
+            style={{ opacity: ready ? 1 : 0, transition: "opacity 600ms var(--arch-ease)" }}
           />
         </div>
 
@@ -445,7 +504,7 @@ export default function Scrollytelling({ scrollY, smoothScrollY, smoothProgress,
           className="absolute inset-0 pointer-events-none"
           style={{ 
             opacity: ready ? 1 : 0,
-            transition: "opacity 600ms cubic-bezier(0.23, 1, 0.32, 1)",
+            transition: "opacity 600ms var(--arch-ease)",
             boxShadow: "inset 0 0 150px 80px rgba(0,0,0,1)",
             background: "radial-gradient(circle, transparent 60%, rgba(0,0,0,0.6) 100%)"
           }}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm install --no-audit --no-fund",
+  "buildCommand": "VITE_NUEVOS=1 vite build && node scripts/rutas.mjs",
+  "outputDirectory": "dist",
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/yt/:id/:name.jpg", "destination": "https://i.ytimg.com/vi/:id/:name.jpg" },
+    { "source": "/be/:cover", "destination": "https://mir-s3-cdn-cf.behance.net/projects/max_808/:cover" }
+  ],
+  "headers": [
+    { "source": "/assets/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/fonts/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/(works|scroll|logos|landscapes|ref)/(.*)\\.(webp|png)", "headers": [{ "key": "cache-control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }
+  ]
+}

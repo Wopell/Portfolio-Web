@@ -105,9 +105,9 @@ const DEMO: AboutData = {
     'Computadoras y máquinas',
   ],
   polaroids: [
-    { src: '/works/thumbs/salta-promo-0.webp', caption: 'Salta Cautiva · animación', alt: 'Fotograma de la promo animada de Salta Cautiva: una alpaca pintando un cuadro' },
-    { src: '/works/thumbs/south-ia-0.webp', caption: 'South · Cargando IA', alt: 'Fotograma de «Cargando IA» para South: la palabra IA dentro de un anillo de luz' },
-    { src: '/works/thumbs/postpro-0.webp', caption: 'DMN4CV · posproducción', alt: 'Fotograma del collage de los años 50 para DMN4CV: recortes en blanco y negro' },
+    { src: '/works/thumbs/yt/UxOEqviCo44-0.webp', caption: 'Naldo · VFX', alt: 'Fotograma de «Sedes de tu pasión» para Naldo: una familia con camisetas rojas festeja un gol en el sillón' },
+    { src: '/works/thumbs/yt/UTt8S3hNtB4-2.webp', caption: 'Footy · animación', alt: 'Fotograma del spot 2024 de Footy' },
+    { src: '/works/thumbs/yt/-SEsXhdf4zc-0.webp', caption: 'Da Vinci · posproducción', alt: 'Fotograma de un trabajo de posproducción de la Escuela Da Vinci: una máscara de teatro armada con recortes y el título «The Slave Circus»' },
   ],
   log: [
     {
@@ -142,8 +142,8 @@ const DEMO: AboutData = {
   ],
   channels: [
     { label: 'Email', href: 'mailto:tomy.wopell@gmail.com', detail: 'tomy.wopell@gmail.com', external: false },
-    { label: 'Instagram', href: 'https://instagram.com/wopell', detail: '@wopell', external: true },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/tomy-powell', detail: 'tomy-powell', external: true },
+    { label: 'Instagram', href: 'https://www.instagram.com/wopell.art/', detail: '@wopell.art', external: true },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/tomy-powell-383536273/', detail: 'Tomy Powell', external: true },
     { label: 'Telegram', href: 'https://t.me/wopell', detail: '@wopell', external: true },
   ],
 };
@@ -196,9 +196,9 @@ const WORST: AboutData = {
     'Sintetizadores modulares',
   ],
   polaroids: [
-    { src: '/works/thumbs/salta-promo-0.webp', caption: 'Northwind Industries Holdings · animación 2D para redes sociales', alt: 'Fotograma de una animación' },
+    { src: '/works/thumbs/yt/K6phtXPDcH8-1.webp', caption: 'Northwind Industries Holdings · animación 2D para redes sociales', alt: 'Fotograma de una animación' },
     { src: '/works/thumbs/falta-este-archivo.webp', caption: 'J · 3D', alt: 'Fotograma que no existe' },
-    { src: '/works/thumbs/postpro-0.webp', caption: "Seán O'Brien-Ó Súilleabháin & Asociados · posproducción", alt: 'Fotograma de un collage' },
+    { src: '/works/thumbs/yt/-SEsXhdf4zc-0.webp', caption: "Seán O'Brien-Ó Súilleabháin & Asociados · posproducción", alt: 'Fotograma de un collage' },
   ],
   log: [
     {

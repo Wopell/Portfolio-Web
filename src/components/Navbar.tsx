@@ -2,6 +2,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Home as HomeIcon } from 'lucide-react';
 import { gsap, EASE, prefersReducedMotion } from '../lib/gsap';
+import { byKeyboard } from '../lib/inputMode';
 import { useWorksState } from '../context/WorksStateContext';
 
 /* mismas curvas que --arch-ease / EASE.ui y EASE.move, para motion */
@@ -30,7 +31,7 @@ export default function Navbar() {
     // rueda, autoKill corta el tween y manda él.
     if (location.pathname === targetPath) {
       if (y <= 10) return;
-      if (prefersReducedMotion()) {
+      if (prefersReducedMotion() || byKeyboard()) {
         window.scrollTo(0, 0);
         return;
       }
@@ -70,12 +71,19 @@ export default function Navbar() {
       initial={reduce ? { opacity: 0 } : { opacity: 0, transform: 'translateY(-8px)' }}
       animate={reduce ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
       transition={{ duration: 0.25, ease: UI_OUT }}
-      className="fixed top-5 md:top-7 left-1/2 -translate-x-1/2 pointer-events-auto flex items-center gap-2.5"
+      className="fixed top-5 md:top-7 left-1/2 -translate-x-1/2 pointer-events-auto"
       style={{
         zIndex: 'var(--z-nav, 100)',
         isolation: 'isolate',
       }}
     >
+      {/* las pestañas, centradas. Cuando aparece la casita se corren 27 px (medio botón y medio
+          espacio) para que el conjunto quede centrado: se deslizan, no saltan */}
+      <div
+        className={`relative [transition:transform_200ms_var(--arch-move)] motion-reduce:transition-none ${
+          showHomeButton ? '[transform:translateX(27px)]' : '[transform:translateX(0px)]'
+        }`}
+      >
       {/* Home Button ("Casita") to return to landing scrollytelling */}
       <AnimatePresence>
         {showHomeButton && (
@@ -88,7 +96,7 @@ export default function Navbar() {
             onClick={handleHomeClick}
             /* solo colores en CSS: el transform lo maneja motion (transition-all
                peleaba con sus estilos inline cuadro a cuadro) */
-            className="flex items-center justify-center w-11 h-11 rounded-full border border-black/10 bg-white/95 hover:bg-zinc-950 hover:text-white text-zinc-900 shadow-sm backdrop-blur-md transition-colors duration-200 ease-[ease] cursor-pointer"
+            className="absolute right-full mr-2.5 top-[calc(50%-22px)] flex items-center justify-center w-11 h-11 rounded-full border border-black/10 bg-white/95 hover:bg-zinc-950 hover:text-white text-zinc-900 shadow-sm backdrop-blur-md transition-colors duration-200 ease-[ease] cursor-pointer"
             title="Volver al inicio"
             aria-label="Volver al inicio"
           >
@@ -98,7 +106,7 @@ export default function Navbar() {
         )}
       </AnimatePresence>
 
-      <div className={`relative grid grid-cols-2 p-1.5 rounded-full border transition-[background-color,border-color,box-shadow] duration-200 ease-[ease] w-[320px] md:w-[350px] ${
+      <div className={`relative grid grid-cols-2 p-1.5 rounded-full border transition-[background-color,border-color,box-shadow] duration-200 ease-[ease] w-[min(320px,calc(100vw-78px))] max-[359px]:w-[calc(100vw-70px)] md:w-[350px] ${
         isAbout 
         ? 'bg-white/95 border-black/10 shadow-lg' 
         : isWorksPage
@@ -110,8 +118,8 @@ export default function Navbar() {
           initial={false}
           animate={{ transform: isAbout ? 'translateX(0%)' : 'translateX(100%)' }}
           // se mueve de una pestaña a la otra a la vista: ease-in-out, < 300 ms;
-          // motion arranca desde donde esté si se interrumpe. Reduced: salta.
-          transition={reduce ? { duration: 0 } : { duration: 0.25, ease: UI_IN_OUT }}
+          // motion arranca desde donde esté si se interrumpe. Reduced y teclado: salta.
+          transition={reduce || byKeyboard() ? { duration: 0 } : { duration: 0.25, ease: UI_IN_OUT }}
           className="absolute inset-y-1.5 left-1.5 w-[calc(50%-6px)] rounded-full z-0"
           style={{ 
             backgroundColor: '#191510',
@@ -122,7 +130,7 @@ export default function Navbar() {
         <button
           onClick={() => handleTabSwitch('/about')}
           aria-current={isAbout ? 'page' : undefined}
-          className={`relative z-10 min-h-[44px] py-2.5 transition-colors duration-200 ease-[ease] font-sans text-[0.875rem] font-semibold uppercase tracking-[0.08em] flex items-center justify-center cursor-pointer ${
+          className={`relative z-10 min-h-[44px] py-2.5 [transition:color_200ms_ease,scale_160ms_var(--arch-ease)] motion-safe:active:scale-[0.97] font-sans text-[0.875rem] font-semibold uppercase tracking-[0.08em] max-[359px]:tracking-normal flex items-center justify-center cursor-pointer ${
             isAbout 
               ? 'text-white hover:text-white/75' 
               : 'text-zinc-700 hover:text-zinc-950'
@@ -133,7 +141,7 @@ export default function Navbar() {
         <button 
           onClick={handleWorksClick}
           aria-current={location.pathname === '/works' ? 'page' : undefined}
-          className={`relative z-10 min-h-[44px] py-2.5 transition-colors duration-200 ease-[ease] font-sans text-[0.875rem] font-semibold uppercase tracking-[0.08em] flex items-center justify-center cursor-pointer ${
+          className={`relative z-10 min-h-[44px] py-2.5 [transition:color_200ms_ease,scale_160ms_var(--arch-ease)] motion-safe:active:scale-[0.97] font-sans text-[0.875rem] font-semibold uppercase tracking-[0.08em] max-[359px]:tracking-normal flex items-center justify-center cursor-pointer ${
             !isAbout 
               ? 'text-white hover:text-white/75'
               : 'text-zinc-500 hover:text-zinc-900'
@@ -141,6 +149,7 @@ export default function Navbar() {
         >
           Mis trabajos
         </button>
+      </div>
       </div>
     </motion.nav>
   );

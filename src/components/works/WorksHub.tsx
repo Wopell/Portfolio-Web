@@ -1,47 +1,63 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { prefersReducedMotion } from '../../lib/gsap';
-import { FILTERS, FILTER_EVENT, FilterId, WORKS, Work } from '../../data/display-works';
+import { byKeyboard } from '../../lib/inputMode';
+import { useNewWorks } from '../../lib/nuevos';
+import { FILTERS, FILTER_EVENT, FilterId, WORKS, Work, inFilter, thumbOf } from '../../data/display-works';
+import { Frames } from './Frames';
 import './hub.css';
 
 /**
  * Trabajos — una galería masonry: las piezas a sangre, cada una en su formato
  * real (horizontal o vertical), casi sin interfaz. Cada tarjeta muestra su
- * póster y, cuando entra en pantalla, un loop corto del video. Clic abre la
- * ficha. Los filtros (y los círculos del planeta) recortan la galería.
+ * portada y, cuando está en pantalla, otros momentos de la pieza. Clic abre la
+ * ficha. Los filtros (y las etiquetas del planeta) recortan la galería.
  */
 
-/* orden editorial: reel y piezas de cliente primero, verticales repartidas */
+/* orden editorial: los trabajos de cliente primero, con las webs y las verticales repartidas */
 const ORDER = [
-  'reel',
-  'betterfly',
-  'negra-organico',
-  'salta-promo',
-  'mela-b3',
-  'buen-dolar',
-  'ipa-ilustrado',
-  'arcane',
-  'salta-negra',
-  'master-metrics',
-  'relaunch-credenciales',
-  'banco-macro',
-  'postpro',
-  'south-ia',
+  'yt-eyH965rOhs0', // Guinness
+  'yt-fBP_11Tx5BM', // Naldo, vertical
+  'yt-UTt8S3hNtB4', // Footy
+  'web-xamwell',
+  'yt-K6phtXPDcH8', // Dr. Lantos Lab
+  'yt-iJnMDah4gwE', // Cremolatti, vertical
+  'web-arkva',
+  'yt-UxOEqviCo44', // Naldo
+  'yt-xXTcseLZIIg', // Computadora Render
+  'web-aura',
+  'yt-FRHJLqG003U', // Yoy
+  'yt-Ajsxla18QfI', // Balanz
+  'be-250376521', // Shippo
+  'yt-SpoDc1mFZ_U', // La Roche-Posay
+  'yt-PCSUEZ2ZALM', // Parallax practice
+  'web-reset',
+  'yt-hiIoWgZtKWs', // Animation practices
+  'yt-Sg0mR9xk6jI', // Elemento, vertical
+  'yt-JukRP80BqFA', // Reel South
+  'yt-ZXuLvEllf_Q', // Post Producción II
+  'yt-tfRHVnwxeH4', // Adobe spec ads
+  'web-dev',
+  'yt--SEsXhdf4zc', // TP2 PostPro
+  'ig-DZiYRjssxdb',
+  'yt-qIRIAzxVIHM', // Stream overlay
 ];
-const rank = (id: string) => {
-  const i = ORDER.indexOf(id);
-  return i < 0 ? ORDER.length : i;
+/* un trabajo nuevo («- W») que todavía no está en la lista va primero; lo demás, al final */
+const rank = (w: Work) => {
+  const i = ORDER.indexOf(w.id);
+  return i >= 0 ? i : w.origin === 'trabajo' ? -1 : ORDER.length;
 };
-const SORTED: Work[] = [...WORKS].sort((a, b) => rank(a.id) - rank(b.id));
+const sorted = (works: Work[]) => [...works].sort((a, b) => rank(a) - rank(b) || (b.published ?? '').localeCompare(a.published ?? ''));
 
-/* entrada al filtrar: escalonado que se acorta (60 → 30 ms); después, juntas */
-const STAGGER = [0, 60, 110, 150, 185, 215, 245, 275];
+/* filtros: de dónde viene la pieza, y qué disciplina es */
+const GROUPS = ['origin', 'craft'] as const;
+
+/* entrada al filtrar: escalonado que se acorta (40 → 30 ms); después, juntas */
+const STAGGER = [0, 40, 70, 100];
+const ENTER_MS = 300; // lo que tarda en entrar la galería entera (100 + 200)
 
 /* datos incompletos: nunca un título vacío ni separadores huérfanos */
 const titleOf = (w: Work) => w.title.trim() || 'Sin título';
 const nameOf = (w: Work) => [w.client.trim(), titleOf(w)].filter(Boolean).join(' — ');
 
-/* póster en miniatura (public/works/thumbs) con el original como alternativa */
-const thumbOf = (src: string) => src.replace('/works/', '/works/thumbs/');
 const hideBroken = (e: React.SyntheticEvent<HTMLElement>) => {
   e.currentTarget.style.visibility = 'hidden';
 };
@@ -71,30 +87,8 @@ function distribute(items: Work[], cols: number) {
   return columns;
 }
 
-/* el loop se carga recién al acercarse a la pantalla y solo corre mientras se
-   ve; con reduced-motion queda el póster quieto */
-function useLoop(src: string) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || !src || prefersReducedMotion()) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          if (!v.src) v.src = src;
-          v.play().catch(() => {});
-        } else v.pause();
-      },
-      { threshold: 0.35 }
-    );
-    io.observe(v);
-    return () => io.disconnect();
-  }, [src]);
-  return ref;
-}
-
 const Card: React.FC<{ work: Work; n: number; onOpen: (w: Work) => void }> = ({ work, n, onOpen }) => {
-  const video = useLoop(work.loop);
+  const thumbs = useMemo(() => work.frames.map(thumbOf), [work.frames]);
   return (
     <li style={{ '--d': `${STAGGER[Math.min(n, STAGGER.length - 1)]}ms` } as React.CSSProperties}>
       <button type="button" className="hub-card" aria-label={`${nameOf(work)}. Ver proyecto`} onClick={() => onOpen(work)}>
@@ -108,9 +102,7 @@ const Card: React.FC<{ work: Work; n: number; onOpen: (w: Work) => void }> = ({ 
             draggable={false}
             onError={hideBroken}
           />
-          {work.loop && (
-            <video ref={video} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} onError={hideBroken} />
-          )}
+          <Frames frames={thumbs} offset={n} />
         </span>
         {work.client.trim() && <span className="hub-card__client">{work.client}</span>}
         <span className="hub-card__title">{titleOf(work)}</span>
@@ -127,28 +119,34 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
   const chipRefs = useRef(new Map<FilterId, HTMLButtonElement>());
   const [filter, setFilter] = useState<FilterId>('all');
   const filterRef = useRef<FilterId>('all');
-  /* cuántas veces cambió el filtro: re-monta la grilla para que entre animada
-     (0 = recién cargada, sin animación) */
-  const [swaps, setSwaps] = useState(0);
+  /* cuántas veces cambió el filtro (re-monta la grilla) y si esta vez entra animada: no al
+     cargar, ni con teclado, ni si se cambia otra vez antes de que termine de entrar (volver
+     a empezar de cero la dejaba en blanco con cada clic) */
+  const [swap, setSwap] = useState({ n: 0, enter: false });
+  const lastSwap = useRef(-Infinity);
   const cols = useColumns();
+  const fresh = useNewWorks();
 
-  const visible = useMemo(
-    () => (filter === 'all' ? SORTED : SORTED.filter((w) => w.categoryId === filter)),
-    [filter]
-  );
+  const all = useMemo(() => sorted([...fresh.filter((f) => !WORKS.some((w) => w.id === f.id)), ...WORKS]), [fresh]);
+  const visible = useMemo(() => all.filter((w) => inFilter(w, filter)), [all, filter]);
   const columns = useMemo(() => distribute(visible, cols), [visible, cols]);
 
   const applyFilter = useCallback((id: FilterId) => {
-    if (id !== filterRef.current) setSwaps((s) => s + 1);
+    if (id !== filterRef.current) {
+      const now = performance.now();
+      const enter = !byKeyboard() && now - lastSwap.current > ENTER_MS;
+      lastSwap.current = now;
+      setSwap((s) => ({ n: s.n + 1, enter }));
+    }
     filterRef.current = id;
     setFilter(id);
   }, []);
 
-  /* los círculos del planeta filtran la grilla */
+  /* las etiquetas del planeta filtran la grilla */
   useEffect(() => {
     const onFilter = (e: Event) => {
       const n = (e as CustomEvent<string>).detail;
-      const f = FILTERS.find((x) => 'planet' in x && x.planet === n);
+      const f = FILTERS.find((x) => x.planet === n);
       if (!f) return;
       applyFilter(f.id);
       window.setTimeout(() => chipRefs.current.get(f.id)?.focus({ preventScroll: true }), 50);
@@ -166,7 +164,7 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
           Trabajos
         </h2>
 
-        {SORTED.length === 0 ? (
+        {all.length === 0 ? (
           // sin piezas publicadas: un aviso (antes la página se caía)
           <div className="hub__empty">
             <p className="hub__title">Pronto, trabajos nuevos.</p>
@@ -175,20 +173,24 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
         ) : (
           <>
             <div className="hub__filters" role="group" aria-label="Filtrar trabajos">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  ref={(el) => {
-                    if (el) chipRefs.current.set(f.id, el);
-                    else chipRefs.current.delete(f.id);
-                  }}
-                  type="button"
-                  className="hub__chip"
-                  aria-pressed={filter === f.id}
-                  onClick={() => applyFilter(f.id)}
-                >
-                  {f.label}
-                </button>
+              {GROUPS.map((group) => (
+                <div key={group} className={`hub__chips hub__chips--${group}`}>
+                  {FILTERS.filter((f) => f.group === group).map((f) => (
+                    <button
+                      key={f.id}
+                      ref={(el) => {
+                        if (el) chipRefs.current.set(f.id, el);
+                        else chipRefs.current.delete(f.id);
+                      }}
+                      type="button"
+                      className="hub__chip"
+                      aria-pressed={filter === f.id}
+                      onClick={() => applyFilter(f.id)}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
 
@@ -200,7 +202,7 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
                 </button>
               </div>
             ) : (
-              <div key={swaps} className={`hub__grid${swaps ? ' is-swapped' : ''}`} style={{ '--cols': cols } as React.CSSProperties}>
+              <div key={swap.n} className={`hub__grid${swap.enter ? ' is-swapped' : ''}`} style={{ '--cols': cols } as React.CSSProperties}>
                 {columns.map((col, c) => (
                   <ul key={c} className="hub__col">
                     {col.map(({ work, n }) => (

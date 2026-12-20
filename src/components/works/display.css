@@ -19,12 +19,15 @@
   color: var(--disp-ink);
 }
 
+/* una pantalla, o más alta si el bloque no entra (pantallas bajas, zoom): primero se ve
+   su parte de arriba y al final del scroll, la de abajo */
 .finale__stage {
   position: sticky;
   top: 0;
-  height: 100vh;
-  height: 100svh;
-  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
   overflow: hidden;
 }
 
@@ -58,13 +61,13 @@
 }
 
 .finale__center {
-  position: absolute;
-  inset: 0;
+  position: relative;
   z-index: 2;
   display: flex;
+  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
-  padding: 72px 16px;
+  padding: 88px 16px 40px;
   pointer-events: none;
 }
 
@@ -77,43 +80,52 @@
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 28px;
   background: rgba(12, 10, 9, 0.46);
-  /* 20px como tope: el fondo es un WebGL que cambia en cada cuadro */
-  -webkit-backdrop-filter: blur(20px) saturate(1.1);
-  backdrop-filter: blur(20px) saturate(1.1);
+  /* corto a propósito: el fondo es un WebGL que cambia en cada cuadro */
+  -webkit-backdrop-filter: blur(16px) saturate(1.1);
+  backdrop-filter: blur(16px) saturate(1.1);
   color: #fff;
   /* el vidrio solo funde: moverlo obligaría a recalcular el desenfoque en cada
-     cuadro; lo que sube 12px son sus partes (abajo) */
+     cuadro; lo que sube 12px son sus partes (abajo). Estos tiempos son los de la salida,
+     todo junto y rápido: quien sube ya se fue. Los de la entrada están en .is-full */
   opacity: 0;
-  transition: opacity 400ms var(--arch-ease);
+  transition: opacity 180ms var(--arch-ease);
 }
 
 .finale__panel > * {
   opacity: 0;
   transform: translateY(12px);
   transition:
-    opacity 400ms var(--arch-ease),
-    transform 500ms var(--arch-ease);
+    opacity 180ms var(--arch-ease),
+    transform 180ms var(--arch-ease);
 }
-
-.finale__panel > :nth-child(2) { transition-delay: 50ms; }
-.finale__panel > :nth-child(3) { transition-delay: 90ms; }
-.finale__panel > :nth-child(4) { transition-delay: 130ms; }
 
 .finale.is-full .finale__panel,
 .finale__panel:focus-within {
   opacity: 1;
   pointer-events: auto;
+  transition-duration: 400ms;
 }
 
 .finale.is-full .finale__panel > *,
 .finale__panel:focus-within > * {
   opacity: 1;
   transform: none;
+  transition-duration: 400ms, 500ms;
+}
+
+.finale.is-full .finale__panel > :nth-child(2) { transition-delay: 50ms; }
+.finale.is-full .finale__panel > :nth-child(3) { transition-delay: 90ms; }
+.finale.is-full .finale__panel > :nth-child(4) { transition-delay: 130ms; }
+
+/* si se llega con Tab, el bloque ya está: lo que se hace con el teclado no se anima */
+.finale .finale__panel:has(:focus-visible),
+.finale .finale__panel:has(:focus-visible) > * {
+  transition: none;
 }
 
 @media (max-width: 639px) {
   .finale__center {
-    padding: 64px 12px 56px;
+    padding: 88px 12px 16px;
   }
   .finale__panel {
     padding: 24px 18px 18px;
@@ -216,7 +228,7 @@
   background: #fff;
   color: var(--arch-ink);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-  transition: transform 200ms var(--arch-ease);
+  transition: transform 160ms var(--arch-ease);
 }
 
 .card__link {
@@ -256,6 +268,22 @@
   letter-spacing: -0.02em;
 }
 
+/* la raya sobre la «e» del logo de Behance: dibujada, porque la letra «ē» obligaba a bajar
+   85 KB de tipografía para una sola letra */
+.card__glyph--be {
+  position: relative;
+}
+
+.card__glyph--be::after {
+  content: '';
+  position: absolute;
+  right: 0.07em;
+  top: 0.06em;
+  width: 0.44em;
+  height: 0.1em;
+  background: currentColor;
+}
+
 .card__text {
   display: flex;
   flex-direction: column;
@@ -273,13 +301,11 @@
 }
 
 .card__handle {
-  overflow: hidden;
   font-family: var(--arch-sans);
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.25;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   color: rgba(25, 21, 16, 0.62);
 }
 
@@ -322,17 +348,21 @@
   height: 20px;
   transition:
     opacity 150ms ease,
+    filter 150ms ease,
     transform 200ms var(--arch-ease);
 }
 
+/* el desenfoque corto funde los dos íconos en un solo cambio */
 .card__ic--check,
 .is-copied .card__ic--copy {
   opacity: 0;
-  transform: scale(0.6);
+  filter: blur(2px);
+  transform: scale(0.9);
 }
 
 .is-copied .card__ic--check {
   opacity: 1;
+  filter: none;
   transform: none;
 }
 
@@ -367,13 +397,15 @@
   outline-offset: 2px;
 }
 
-/* abajo de la placa: qué pieza está en pantalla */
+/* abajo de la placa: qué pieza está en pantalla. Ocupa siempre lo mismo (una línea, o dos en
+   el teléfono), así el bloque de contacto no se mueve cuando cambia la pieza */
 .finale__now {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   z-index: 2;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
   margin: 0;
   padding: 0 16px 20px;
   font-family: var(--arch-sans);
@@ -382,8 +414,7 @@
   line-height: 1.4;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  text-align: center;
-  text-wrap: balance;
+  white-space: nowrap;
   color: var(--disp-ink);
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
   opacity: 0;
@@ -397,13 +428,35 @@
 
 @media (min-width: 640px) {
   .finale__now {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.5em;
     padding-bottom: 28px;
   }
 }
 
-/* el nombre del cliente no se corta (La Roche-Posay partía en el guion) */
-.finale__keep {
-  white-space: nowrap;
+/* cambia la pieza, cambia el texto: entra en vez de aparecer de golpe */
+.finale__clip {
+  /* los 12 px de relleno son para que el recorte no se coma la sombra del texto */
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: calc(100% + 24px);
+  margin: -12px;
+  padding: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    opacity 240ms var(--arch-ease),
+    filter 240ms var(--arch-ease),
+    transform 240ms var(--arch-ease);
+}
+
+@starting-style {
+  .finale__clip {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px);
+  }
 }
 
 /* reduced-motion: sin recorrido fijo ni transición; la placa quieta y el bloque a la vista */
@@ -498,12 +551,7 @@
   }
 }
 
-/* con mouse, la tira se detiene mientras se la mira */
-@media (hover: hover) and (pointer: fine) {
-  .logos:hover .logos__belt {
-    animation-play-state: paused;
-  }
-}
+/* con mouse, la tira frena mientras se la mira (Clients.tsx) */
 
 @media (min-width: 640px) {
   .logos {
@@ -591,6 +639,7 @@
 @media (prefers-reduced-motion: reduce) {
   .finale__panel,
   .finale__panel > *,
+  .finale__clip,
   .card,
   .card__copy,
   .card__ic {

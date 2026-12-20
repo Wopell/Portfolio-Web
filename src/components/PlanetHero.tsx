@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState, useImperativeHandle, forwardRef } f
 import * as topojson from 'topojson-client';
 import { geoEquirectangular, geoPath } from 'd3-geo';
 import landTopology from 'world-atlas/land-110m.json';
-import { WORKS } from '../data/works.js';
-import { FILTERS } from '../data/display-works';
+import { PLANET_TAGS, PLANET_DECOR, type DecorShape } from '../data/planet-tags';
+import { FILTERS, FILTER_EVENT } from '../data/display-works';
+import { byKeyboard } from '../lib/inputMode';
 import { gsap, EASE, ScrollTrigger } from '../lib/gsap';
-import { asset } from '../lib/asset';
 
 /**
  * =========================================================================
@@ -54,85 +54,14 @@ export const CONFIG = {
   spinPeriod: 40,          // Segundos por vuelta completa en reposo (25 - 60 s)
   maxDeltaTime: 0.05,      // Límite máximo de dt por frame para evitar saltos (s)
 
-  // --- 5. ÓRBITAS DE ETIQUETAS ---
-  orbitRadius: 1.4,        // Multiplicador base del radio orbital
-  orbitPeriods: [34, 24, 28, 36], // Períodos en segundos para cada etiqueta
-  orbitTilts: [
-    { tiltX: (62 * Math.PI) / 180, tiltZ: (-22 * Math.PI) / 180 }, // Editorial Design
-    { tiltX: (-65 * Math.PI) / 180, tiltZ: (18 * Math.PI) / 180 },  // Social Media
-    { tiltX: (-55 * Math.PI) / 180, tiltZ: (-26 * Math.PI) / 180 }, // Branding
-    { tiltX: (68 * Math.PI) / 180, tiltZ: (-16 * Math.PI) / 180 },  // Event Graphics
-  ],
-  labelScaleFront: 1.10,   // Escala de etiqueta al frente (1.05 - 1.25)
-  labelScaleBack: 0.75,    // Escala de etiqueta al fondo (0.60 - 0.85)
-  labelOpacityBack: 0.55,  // Opacidad mínima al fondo (0.40 - 0.70)
-  labelBlurBack: 1.0,      // Desenfoque al fondo en px (0.5 - 2.0)
-
-  // --- 6. ÓRBITAS DE CÍRCULOS (PREVIEWS DE TRABAJOS) ---
-  circleSizeDesktop: 90,   // Diámetro de círculo en desktop (70 - 110 px)
-  circleSizeTablet: 76,    // Diámetro de círculo en tablet (65 - 85 px)
-  circleSizeMobile: 64,    // Diámetro de círculo en mobile (50 - 70 px)
-  circleScaleFront: 1.15,  // Escala del círculo al frente (1.05 - 1.30)
-  circleScaleBack: 0.70,   // Escala del círculo al fondo (0.60 - 0.80)
-  circleOpacityBack: 0.55, // Opacidad mínima del círculo al fondo (0.40 - 0.70)
-  circleBlurBack: 1.2,     // Desenfoque máximo al fondo en px (0.5 - 2.5)
-  hoverScale: 1.20,        // Escala adicional en hover (1.1 - 1.3)
-  hoverSlowdown: 0.3,      // Segundos para desacelerar a velocidad 0 en hover (0.2 - 0.5)
-  circleBorderColor: '#2F6F6B', // Borde teal oscuro de 3px
-  circleOrbits: [
-    {
-      id: 'work-1',
-      radiusMultiplier: 1.65,
-      period: 38,
-      initialPhase: 0.75,
-      tiltX: (-48 * Math.PI) / 180,
-      tiltZ: (32 * Math.PI) / 180,
-      direction: 1,
-      scaleFront: 1.15,
-      scaleBack: 0.70,
-      opacityBack: 0.55,
-      blurBack: 1.2,
-    },
-    {
-      id: 'work-2',
-      radiusMultiplier: 1.38,
-      period: 30,
-      initialPhase: 3.00,
-      tiltX: (52 * Math.PI) / 180,
-      tiltZ: (22 * Math.PI) / 180,
-      direction: -1,
-      scaleFront: 1.15,
-      scaleBack: 0.70,
-      opacityBack: 0.55,
-      blurBack: 1.2,
-    },
-    {
-      id: 'work-3',
-      radiusMultiplier: 1.70,
-      period: 42,
-      initialPhase: 5.50,
-      tiltX: (-58 * Math.PI) / 180,
-      tiltZ: (-38 * Math.PI) / 180,
-      direction: 1,
-      scaleFront: 1.15,
-      scaleBack: 0.70,
-      opacityBack: 0.55,
-      blurBack: 1.2,
-    },
-    {
-      id: 'work-4',
-      radiusMultiplier: 1.45,
-      period: 26,
-      initialPhase: 1.00,
-      tiltX: (44 * Math.PI) / 180,
-      tiltZ: (-28 * Math.PI) / 180,
-      direction: -1,
-      scaleFront: 1.15,
-      scaleBack: 0.70,
-      opacityBack: 0.55,
-      blurBack: 1.2,
-    },
-  ],
+  // --- 5. ETIQUETAS EN ÓRBITA (las órbitas están en data/planet-tags.ts) ---
+  tagScaleFront: 1.12,     // Escala de la etiqueta al frente (1.05 - 1.30)
+  tagScaleBack: 0.70,      // Escala de la etiqueta al fondo (0.60 - 0.85)
+  tagOpacityBack: 0.78,    // Opacidad mínima al fondo (0.40 - 0.80)
+  tagBlurBack: 1.0,        // Desenfoque de la plaquita al fondo en px (0.5 - 2.0)
+  hoverScale: 1.35,        // Escala adicional en hover (1.1 - 1.5)
+  pressScale: 0.95,        // Escala al apretar
+  hoverSlowdown: 0.3,      // Segundos para frenar las órbitas en hover (0.2 - 0.5)
 
   // --- 7. FÍSICA REACTIVA DEL CURSOR (CURSORFX) ---
   cursorFx: {
@@ -180,30 +109,13 @@ export const CONFIG = {
   mobileHorizontalMargin: 16, // Margen horizontal mínimo para órbitas en mobile (px)
 };
 
-export interface WorkItem {
-  id?: string;
-  categoryNumber?: string;
-  src: string;
-  placeholder?: string;
-  title: string;
-  url: string;
-}
-
-export { WORKS };
-
 export interface OrbitItem {
-  id?: string;
-  text?: string;
   radiusMultiplier: number;
   period: number;
   initialPhase: number;
   tiltX: number;
   tiltZ: number;
   direction: number;
-  scaleFront?: number;
-  scaleBack?: number;
-  opacityBack?: number;
-  blurBack?: number;
 }
 
 export interface OrbitProjection {
@@ -221,6 +133,10 @@ export interface OrbitFramePos {
   y: number;
   zNorm: number;
   scale: number;
+  opacity: number;
+  /** hover suavizado, 0..1, y el tamaño que suman hover y press (1 = en reposo) */
+  hover: number;
+  grow: number;
   /** ángulo actual sobre la órbita (rad), para dibujar la estela sobre la elipse */
   angle: number;
   /** factor horizontal (mobile comprime la X) y parallax del cursor aplicados al objeto */
@@ -235,20 +151,29 @@ export interface PlanetHeroProps {
   under?: React.ReactNode;
   /** capa entre el globo y los objetos del frente */
   over?: React.ReactNode;
+  /** sin WebGL2 no hay formas animadas: cada etiqueta lleva una bola de su color */
+  flat?: boolean;
 }
 
-/* nombre de cada círculo: el mismo del filtro de la galería que abre */
-const CATEGORY_NAME: Record<string, string> = Object.fromEntries(
-  FILTERS.filter((f) => 'planet' in f).map((f) => [(f as { planet: string }).planet, f.label])
-);
+const N_TAGS = PLANET_TAGS.length;
+/** todo lo que orbita: primero las etiquetas, después los objetos decorativos */
+const ORBITERS = [...PLANET_TAGS, ...PLANET_DECOR];
 
-/* objetos decorativos en las órbitas libres (antes eran etiquetas sueltas que
-   repetían las categorías de los círculos): dos lunas, un satélite y un planetoide */
-const DecorGlyph: React.FC<{ kind: number }> = ({ kind }) => {
-  if (kind === 0) return <span className="block w-[13px] h-[13px] md:w-[16px] md:h-[16px] rounded-full bg-[#191510]" />;
-  if (kind === 1)
+/* escribe un estilo solo si cambió: estos se recorren en cada cuadro y casi nunca cambian */
+const put = (el: HTMLElement, k: 'filter' | 'zIndex' | 'pointerEvents', v: string) => {
+  if (el.style[k] !== v) el.style[k] = v;
+};
+
+/* filo de papel, como el de las formas: los despega de los continentes (las lunas, que son
+   círculos, lo llevan como sombra: cuesta menos que un filtro) */
+const PAPER_EDGE = ['1px 0', '-1px 0', '0 1px', '0 -1px'].map((o) => `drop-shadow(${o} 0 #f2efe6)`).join(' ');
+
+/* objetos decorativos: una luna, una sonda, un planetita con anillo y una luna chica */
+const DecorGlyph: React.FC<{ shape: DecorShape }> = ({ shape }) => {
+  if (shape === 'moon') return <span className="block w-[11px] h-[11px] md:w-[16px] md:h-[16px] rounded-full bg-[#191510] shadow-[0_0_0_1px_#f2efe6]" />;
+  if (shape === 'probe')
     return (
-      <svg width="42" height="18" viewBox="0 0 42 18" fill="none" className="block w-[46px] h-auto md:w-[60px]">
+      <svg width="42" height="18" viewBox="0 0 42 18" fill="none" className="block w-[38px] h-auto md:w-[60px]">
         <rect x="1" y="5" width="13" height="8" fill="#f2efe6" stroke="#191510" strokeWidth="1.2" />
         <path d="M5.3 5v8M9.6 5v8" stroke="#191510" strokeWidth="0.8" />
         <path d="M14 9h3.5M24.5 9H28" stroke="#191510" strokeWidth="1.2" />
@@ -259,59 +184,19 @@ const DecorGlyph: React.FC<{ kind: number }> = ({ kind }) => {
         <circle cx="21" cy="1.4" r="1.1" fill="#191510" />
       </svg>
     );
-  if (kind === 2)
+  if (shape === 'planet')
     return (
-      <svg width="36" height="20" viewBox="0 0 36 20" fill="none" className="block w-[40px] h-auto md:w-[52px]">
+      <svg width="36" height="20" viewBox="0 0 36 20" fill="none" className="block w-[34px] h-auto md:w-[52px]">
         <path d="M4.2 13.6C2 15.3 1.6 16.7 3 17.3c2.6 1.1 10.6-1 17.9-4.8 7.3-3.8 12.2-8.1 11-9.5-.6-.7-2.2-.6-4.6.2" stroke="#191510" strokeWidth="1.1" strokeLinecap="round" />
         <circle cx="18" cy="10" r="6.2" fill="#f2efe6" stroke="#191510" strokeWidth="1.2" />
         <path d="M11.8 10.7c3.5-.4 8.8-2.2 12.4-4.3" stroke="#191510" strokeWidth="1.1" strokeLinecap="round" />
       </svg>
     );
-  return <span className="block w-[10px] h-[10px] md:w-[12px] md:h-[12px] rounded-full border-[1.5px] border-[#191510] bg-[#f2efe6]" />;
+  return <span className="block w-[8px] h-[8px] md:w-[12px] md:h-[12px] rounded-full border-[1.5px] border-[#191510] bg-[#f2efe6] shadow-[0_0_0_1px_#f2efe6]" />;
 };
 
-export const ORBIT_LABELS: OrbitItem[] = [
-  {
-    id: 'editorial-design',
-    text: 'Animation',
-    radiusMultiplier: 1.54,
-    period: CONFIG.orbitPeriods[0],
-    initialPhase: Math.PI,
-    tiltX: CONFIG.orbitTilts[0].tiltX,
-    tiltZ: CONFIG.orbitTilts[0].tiltZ,
-    direction: 1,
-  },
-  {
-    id: 'social-media',
-    text: '3D Art',
-    radiusMultiplier: 1.30,
-    period: CONFIG.orbitPeriods[1],
-    initialPhase: Math.PI * 0.5,
-    tiltX: CONFIG.orbitTilts[1].tiltX,
-    tiltZ: CONFIG.orbitTilts[1].tiltZ,
-    direction: 1,
-  },
-  {
-    id: 'branding',
-    text: 'IA',
-    radiusMultiplier: 1.48,
-    period: CONFIG.orbitPeriods[2],
-    initialPhase: 0,
-    tiltX: CONFIG.orbitTilts[2].tiltX,
-    tiltZ: CONFIG.orbitTilts[2].tiltZ,
-    direction: -1,
-  },
-  {
-    id: 'event-graphics',
-    text: 'Post Production',
-    radiusMultiplier: 1.38,
-    period: CONFIG.orbitPeriods[3],
-    initialPhase: Math.PI * 1.5,
-    tiltX: CONFIG.orbitTilts[3].tiltX,
-    tiltZ: CONFIG.orbitTilts[3].tiltZ,
-    direction: 1,
-  },
-];
+/* nombre del filtro que abre cada etiqueta */
+const FILTER_NAME: Record<string, string> = Object.fromEntries(FILTERS.map((f) => [f.planet, f.label]));
 
 export function projectOrbit(
   orbit: OrbitItem,
@@ -340,10 +225,7 @@ export function projectOrbit(
 
   const zNorm = Math.max(-1, Math.min(1, z2 / orbitRadius));
 
-  const scaleFront = orbit.scaleFront ?? CONFIG.labelScaleFront;
-  const scaleBack = orbit.scaleBack ?? CONFIG.labelScaleBack;
-  const opacityBack = orbit.opacityBack ?? CONFIG.labelOpacityBack;
-  const blurBack = orbit.blurBack ?? CONFIG.labelBlurBack;
+  const { tagScaleFront: scaleFront, tagScaleBack: scaleBack, tagOpacityBack: opacityBack, tagBlurBack: blurBack } = CONFIG;
 
   let scale: number;
   let opacity: number;
@@ -391,7 +273,7 @@ function pseudoRandom(seed: number): number {
   return x - Math.floor(x);
 }
 
-// Singleton de caché para la máscara de tierra 2048x1024
+// Singleton de caché para la máscara de tierra 2048x1024 (sin suavizar: ver landAt)
 let cachedMaskData: Uint8ClampedArray | null = null;
 
 function getLandMaskData2048(): Uint8ClampedArray | null {
@@ -424,34 +306,27 @@ function getLandMaskData2048(): Uint8ClampedArray | null {
   pathGenerator(geojson);
   ctx.fill();
 
-  const imgData = ctx.getImageData(0, 0, width, height);
-  const data = imgData.data;
+  cachedMaskData = ctx.getImageData(0, 0, width, height).data;
+  return cachedMaskData;
+}
 
-  const blurred = new Uint8ClampedArray(data.length);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      let sum = 0;
-      let count = 0;
-      for (let dy = -1; dy <= 1; dy++) {
-        const ny = y + dy;
-        if (ny < 0 || ny >= height) continue;
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = (x + dx + width) % width;
-          sum += data[(ny * width + nx) * 4];
-          count++;
-        }
-      }
-      const val = sum / count;
-      const idx = (y * width + x) * 4;
-      blurred[idx] = val;
-      blurred[idx + 1] = val;
-      blurred[idx + 2] = val;
-      blurred[idx + 3] = 255;
+/* tierra en un píxel de la máscara, promediada con sus vecinos (3×3). Se calcula solo en los
+   píxeles que tocan los puntos (~70 mil): promediar antes los 2 millones de la máscara trababa
+   la entrada a /works ~100 ms (400 en un teléfono) para llegar al mismo valor. */
+const landRound = new Uint8ClampedArray(1); // redondea a 0–255 como la máscara
+function landAt(data: Uint8ClampedArray, x: number, y: number): number {
+  const width = 2048;
+  const height = 1024;
+  let sum = 0;
+  let count = 0;
+  for (let ny = Math.max(0, y - 1); ny <= Math.min(height - 1, y + 1); ny++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      sum += data[(ny * width + ((x + dx + width) % width)) * 4];
+      count++;
     }
   }
-
-  cachedMaskData = blurred;
-  return blurred;
+  landRound[0] = sum / count;
+  return landRound[0] / 255;
 }
 
 function sampleLand2048(maskData: Uint8ClampedArray, lonDeg: number, latDeg: number): number {
@@ -473,15 +348,10 @@ function sampleLand2048(maskData: Uint8ClampedArray, lonDeg: number, latDeg: num
   const fx = x - x0;
   const fy = y - y0;
 
-  const idx00 = (y0 * width + x0) * 4;
-  const idx10 = (y0 * width + x1) * 4;
-  const idx01 = (y1 * width + x0) * 4;
-  const idx11 = (y1 * width + x1) * 4;
-
-  const v00 = maskData[idx00] / 255;
-  const v10 = maskData[idx10] / 255;
-  const v01 = maskData[idx01] / 255;
-  const v11 = maskData[idx11] / 255;
+  const v00 = landAt(maskData, x0, y0);
+  const v10 = landAt(maskData, x1, y0);
+  const v01 = landAt(maskData, x0, y1);
+  const v11 = landAt(maskData, x1, y1);
 
   const top = (1 - fx) * v00 + fx * v10;
   const bot = (1 - fx) * v01 + fx * v11;
@@ -586,44 +456,31 @@ export interface PlanetHeroHandle {
   getPlanetMetrics: () => { cx: number; cy: number; radius: number };
 }
 
-// Posiciones fijas armónicas para prefers-reduced-motion (Bloque 5)
-const REDUCED_MOTION_LABELS = [
-  { xNorm: -1.45, yNorm: 0.15, zNorm: 0.5 },  // luna (izq)
-  // satélite (arr-izq): en 1.35 arriba quedaba detrás de la navbar con el planeta centrado
-  { xNorm: -0.62, yNorm: 1.12, zNorm: 0.8 },
-  { xNorm: 1.45,  yNorm: -0.15, zNorm: 0.5 }, // planetoide (der)
-  { xNorm: 0.00,  yNorm: -1.35, zNorm: 0.8 }, // luna chica (abj)
-];
-
-const REDUCED_MOTION_CIRCLES = [
-  { xNorm: 1.25,  yNorm: 0.90, zNorm: 0.6 },  // 001 Animation (arr-der)
-  { xNorm: -1.25, yNorm: -0.90, zNorm: 0.6 }, // 002 3D Art (abj-izq)
-  { xNorm: 1.20,  yNorm: -0.85, zNorm: 0.6 }, // 003 IA (abj-der)
-  { xNorm: -1.20, yNorm: 0.85, zNorm: 0.6 },  // 004 Post Production (arr-izq)
-];
-
 const getEffectiveDpr = (isMobile: boolean): number => {
   if (typeof window === 'undefined') return 1;
   const rawDpr = window.devicePixelRatio || 1;
   return Math.min(rawDpr, isMobile ? 2.0 : 1.5);
 };
 
-export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function PlanetHero({ onOrbitFrame, under, over }, ref) {
+export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function PlanetHero({ onOrbitFrame, under, over, flat = false }, ref) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const debugCanvasRef = useRef<HTMLCanvasElement>(null);
-  const labelRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const circleRefs = useRef<(HTMLElement | null)[]>([]);
+  const tagRefs = useRef<(HTMLElement | null)[]>([]);
+  const tagSizeRef = useRef<number>(56); // diámetro de la forma, según el ancho (px)
 
-  // Ítem 2: callback por frame con las 8 posiciones (4 labels + 4 círculos).
+  // Ítem 2: callback por frame con las posiciones de las etiquetas y, después, los objetos.
   // Array preasignado y objetos reutilizados: el consumidor no debe retener el array.
   const onOrbitFrameRef = useRef(onOrbitFrame);
   const orbitFramePositionsRef = useRef<OrbitFramePos[]>(
-    Array.from({ length: ORBIT_LABELS.length + CONFIG.circleOrbits.length }, () => ({
+    ORBITERS.map(() => ({
       x: 0,
       y: 0,
       zNorm: 0,
       scale: 1,
+      opacity: 1,
+      hover: 0,
+      grow: 1,
       angle: 0,
       hx: 1,
       paraX: 0,
@@ -639,7 +496,6 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
   const canvasWidthRef = useRef<number>(CONFIG.canvasWidth);
   const canvasHeightRef = useRef<number>(CONFIG.canvasHeight);
   const activePointsCountRef = useRef<number>(CONFIG.pointsDesktop);
-  const circleSizeRef = useRef<number>(CONFIG.circleSizeDesktop);
   const isMobileRef = useRef<boolean>(false);
 
   // Estados de Ondas Dinámicas (Fase 5B)
@@ -657,11 +513,8 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
   });
 
   // Proyecciones pre-asignadas (cero GC)
-  const labelProjections = useRef<OrbitProjection[]>(
-    ORBIT_LABELS.map(() => ({ x: 0, y: 0, z: 0, zNorm: 0, scale: 1, opacity: 1, blur: 0 }))
-  );
-  const circleProjections = useRef<OrbitProjection[]>(
-    CONFIG.circleOrbits.map(() => ({ x: 0, y: 0, z: 0, zNorm: 0, scale: 1, opacity: 1, blur: 0 }))
+  const tagProjections = useRef<OrbitProjection[]>(
+    ORBITERS.map(() => ({ x: 0, y: 0, z: 0, zNorm: 0, scale: 1, opacity: 1, blur: 0 }))
   );
 
   const getInitialOrbitTime = () => {
@@ -673,10 +526,12 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
   };
 
   const orbitTimeRef = useRef<number>(getInitialOrbitTime());
-  const circleTimesRef = useRef<number[]>(CONFIG.circleOrbits.map(() => getInitialOrbitTime()));
-  const circleSpeedsRef = useRef<number[]>(CONFIG.circleOrbits.map(() => 1.0));
+  const decorTimeRef = useRef<number>(getInitialOrbitTime()); // los objetos no frenan con el hover
+  // velocidad de las órbitas: 1 = normal, 0 = quietas (hover). Frenan todas juntas: así
+  // conservan entre sí los ángulos con los que nunca se cruzan (data/planet-tags.ts)
+  const orbitSpeedRef = useRef<number>(1);
 
-  const [hoveredCircle, setHoveredCircle] = useState<number | null>(() => {
+  const [hoveredTag, setHoveredTag] = useState<number | null>(() => {
     if (typeof window !== 'undefined') {
       const h = new URLSearchParams(window.location.search).get('hover');
       if (h !== null && !isNaN(parseInt(h, 10))) {
@@ -685,19 +540,22 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
     }
     return null;
   });
-  const hoveredCircleIndexRef = useRef<number>(hoveredCircle !== null ? hoveredCircle : -1);
+  const hoveredTagRef = useRef<number>(hoveredTag !== null ? hoveredTag : -1);
 
-  const handleCircleMouseEnter = (idx: number) => {
-    if (circleProjections.current[idx].zNorm >= -0.2) {
-      hoveredCircleIndexRef.current = idx;
-      setHoveredCircle(idx);
+  const pressedTagRef = useRef<number>(-1);
+
+  const handleTagEnter = (idx: number) => {
+    if (tagProjections.current[idx].zNorm >= -0.2) {
+      hoveredTagRef.current = idx;
+      setHoveredTag(idx);
     }
   };
 
-  const handleCircleMouseLeave = (idx: number) => {
-    if (hoveredCircleIndexRef.current === idx) {
-      hoveredCircleIndexRef.current = -1;
-      setHoveredCircle(null);
+  const handleTagLeave = (idx: number) => {
+    if (pressedTagRef.current === idx) pressedTagRef.current = -1;
+    if (hoveredTagRef.current === idx) {
+      hoveredTagRef.current = -1;
+      setHoveredTag(null);
     }
   };
 
@@ -740,6 +598,8 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
   const isDraggingRef = useRef<boolean>(false);
   const dragVelocityXRef = useRef<number>(0);
   const dragVelocityYRef = useRef<number>(0);
+  const dragPointerRef = useRef(-1); // el dedo (o mouse) que agarró el globo; los demás no lo mueven
+  const redrawStillRef = useRef(() => {}); // con reduced-motion el bucle está parado: redibuja al girarlo
   const dragAxisTiltDegRef = useRef<number>(0);
   const lastDragPointerXRef = useRef<number>(0);
   const lastDragPointerYRef = useRef<number>(0);
@@ -774,8 +634,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
     // Asegurar ángulo inicial limpio
     spinAngleRef.current = getInitialSpinAngle();
     orbitTimeRef.current = getInitialOrbitTime();
-    circleTimesRef.current = CONFIG.circleOrbits.map(() => getInitialOrbitTime());
-    circleSpeedsRef.current = CONFIG.circleOrbits.map(() => 1.0);
+    decorTimeRef.current = getInitialOrbitTime();
 
     const maskData = getLandMaskData2048();
     if (!maskData) return;
@@ -905,7 +764,6 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
       let w = CONFIG.canvasWidthBase;
       let h = CONFIG.canvasHeightBase;
       let pts = CONFIG.pointsDesktop;
-      let cSize = CONFIG.circleSizeDesktop;
       let isMob = false;
 
       if (containerW >= CONFIG.breakpointDesktop) {
@@ -913,21 +771,18 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
         w = CONFIG.canvasWidthBase;
         h = CONFIG.canvasHeightBase;
         pts = CONFIG.pointsDesktop;
-        cSize = CONFIG.circleSizeDesktop;
         isMob = false;
       } else if (containerW >= CONFIG.breakpointTablet) {
         rad = Math.round(containerW * CONFIG.ratioDesktop);
         w = Math.round(rad * 2.45);
         h = Math.round(rad * 2.10);
         pts = 14000;
-        cSize = CONFIG.circleSizeTablet;
         isMob = false;
       } else {
         rad = Math.round(Math.min(containerW * CONFIG.ratioMobile, 160));
         w = Math.round(rad * 2.40);
         h = Math.round(rad * 2.15);
         pts = CONFIG.pointsMobile; // 12000
-        cSize = CONFIG.circleSizeMobile; // 64px
         isMob = true;
       }
 
@@ -941,9 +796,9 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
       canvasWidthRef.current = w;
       canvasHeightRef.current = h;
       activePointsCountRef.current = pts;
-      circleSizeRef.current = cSize;
       isMobileRef.current = isMob;
       containerWidthRef.current = containerW;
+      tagSizeRef.current = tagRefs.current[0]?.offsetWidth || 56;
 
       updateSphereForPoints(pts);
 
@@ -2036,23 +1891,15 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
       cpuTimeRef.current = cpuTimeRef.current * 0.95 + Math.max(0, tBeforeDom - tStart - drawTimeRef.current) * 0.05;
 
       const containerW = containerWidthRef.current || 390;
-      const maxAllowedLabelHoriz = isMobileRef.current
-        ? Math.max(rad * 0.85, (containerW / 2) - 24)
-        : (containerW / 2) - 16;
-      const maxAllowedCircleHoriz = isMobileRef.current
-        ? Math.max(rad * 0.90, (containerW / 2) - 74)
-        : (containerW / 2) - 16;
-
-      const horizClampFactorLabel = isMobileRef.current
-        ? Math.min(1.0, maxAllowedLabelHoriz / (rad * 1.45))
-        : 1.0;
-      const horizClampFactorCircle = isMobileRef.current
-        ? Math.min(1.0, maxAllowedCircleHoriz / (rad * 1.70))
+      // en el teléfono las órbitas se angostan para que entre la plaquita del nombre
+      const horizClamp = isMobileRef.current
+        ? Math.min(1.0, Math.max(rad * 0.9, containerW / 2 - 52) / (rad * 1.66))
         : 1.0;
 
-      // Proyección de Etiquetas Orbitales
-      for (let i = 0; i < ORBIT_LABELS.length; i++) {
-        const el = labelRefs.current[i];
+      // Proyección de las etiquetas y de los objetos decorativos
+      for (let i = 0; i < ORBITERS.length; i++) {
+        const isTag = i < N_TAGS;
+        const el = tagRefs.current[i];
         if (!el) continue;
 
         let projX = 0;
@@ -2064,8 +1911,8 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
         let projBlur = 0;
 
         if (prefersReducedMotion) {
-          const rm = REDUCED_MOTION_LABELS[i];
-          projX = rm.xNorm * rad * horizClampFactorLabel;
+          const rm = ORBITERS[i].still;
+          projX = rm.xNorm * rad * horizClamp;
           projY = rm.yNorm * rad;
           projZ = rm.zNorm * rad;
           projZNorm = rm.zNorm;
@@ -2074,12 +1921,12 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
           projBlur = 0;
         } else {
           const proj = projectOrbit(
-            ORBIT_LABELS[i],
-            orbitTimeRef.current,
+            ORBITERS[i].orbit,
+            isTag ? orbitTimeRef.current : decorTimeRef.current,
             rad,
-            labelProjections.current[i]
+            tagProjections.current[i]
           );
-          projX = proj.x * horizClampFactorLabel;
+          projX = proj.x * horizClamp;
           projY = proj.y;
           projZ = proj.z;
           projZNorm = proj.zNorm;
@@ -2089,8 +1936,8 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
         }
 
         if (isMobileRef.current) {
-          const halfCardW = 24; // objetos decorativos chicos (antes, etiquetas de 136px)
-          const maxCenter = Math.max(20, (containerW / 2) - halfCardW - 12);
+          // media plaquita (ya escalada al frente) o medio objeto
+          const maxCenter = Math.max(20, containerW / 2 - (isTag ? 54 : 30));
           projX = Math.max(-maxCenter, Math.min(maxCenter, projX));
         }
 
@@ -2101,101 +1948,48 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
 
         el.style.transform = `translate3d(${(projX + paraX).toFixed(1)}px, ${(-projY + paraY).toFixed(1)}px, 0) translate(-50%, -50%) scale(${projScale.toFixed(3)})`;
         el.style.opacity = projOpacity.toFixed(2);
-        el.style.filter = projBlur > 0.05 ? `blur(${projBlur.toFixed(1)}px)` : 'none';
+        put(el, 'filter', projBlur > 0.05 ? `blur(${projBlur.toFixed(1)}px)` : 'none');
 
-        const zIdx = projZ >= 0 ? 20 + Math.round(((projZNorm + 1) / 2) * 20) : 1 + Math.round(((projZNorm + 1) / 2) * 8);
-        el.style.zIndex = String(zIdx);
+        // detrás del globo la plaquita va debajo de su disco; en cuanto sale de él vuelve
+        // a estar por encima de las formas, para que ninguna le tape el nombre
+        const plateY = -projY + (tagSizeRef.current / 2 + 18) * projScale;
+        const hidden = projZ < 0 && Math.hypot(projX, plateY) < rad + 36;
+        const depth = (projZNorm + 1) / 2;
+        // los objetos van entre el globo (10) y el lienzo de las formas (15): nunca tapan una etiqueta
+        const zIdx = !isTag ? (projZ < 0 ? 1 + Math.round(depth * 8) : 12) : hidden ? 1 + Math.round(depth * 8) : 20 + Math.round(depth * 20);
+        put(el, 'zIndex', String(zIdx));
 
         const fp = orbitFramePositionsRef.current[i];
         fp.x = projX + paraX;
         fp.y = -projY + paraY;
         fp.zNorm = projZNorm;
         fp.scale = projScale;
-        const lo = ORBIT_LABELS[i];
-        fp.angle = lo.initialPhase + ((2 * Math.PI) / lo.period) * lo.direction * orbitTimeRef.current;
-        fp.hx = horizClampFactorLabel;
-        fp.paraX = paraX;
-        fp.paraY = paraY;
-      }
-
-      // Proyección de Círculos de Previews de Trabajos
-      for (let i = 0; i < WORKS.length; i++) {
-        const el = circleRefs.current[i];
-        if (!el) continue;
-
-        let projX = 0;
-        let projY = 0;
-        let projZ = 0;
-        let projZNorm = 0;
-        let projScale = 1.0;
-        let projOpacity = 1.0;
-        let projBlur = 0;
-
-        if (prefersReducedMotion) {
-          const rm = REDUCED_MOTION_CIRCLES[i];
-          projX = rm.xNorm * rad * horizClampFactorCircle;
-          projY = rm.yNorm * rad;
-          projZ = rm.zNorm * rad;
-          projZNorm = rm.zNorm;
-          projScale = 1.0;
-          projOpacity = 1.0;
-          projBlur = 0;
-        } else {
-          const proj = projectOrbit(
-            CONFIG.circleOrbits[i],
-            circleTimesRef.current[i],
-            rad,
-            circleProjections.current[i]
-          );
-          projX = proj.x * horizClampFactorCircle;
-          projY = proj.y;
-          projZ = proj.z;
-          projZNorm = proj.zNorm;
-          projScale = proj.scale;
-          projOpacity = proj.opacity;
-          projBlur = proj.blur;
-        }
-
-        if (isMobileRef.current) {
-          const halfCircleW = 70; // la plaquita del nombre (escalada al frente) es más ancha que el círculo
-          const maxCenter = Math.max(20, (containerW / 2) - halfCircleW - 8);
-          projX = Math.max(-maxCenter, Math.min(maxCenter, projX));
-        }
-
-        const depthFactor = (projZNorm + 1) * 0.5;
-        const parallaxScale = 0.3 + 0.7 * depthFactor;
-        const paraX = prefersReducedMotion ? 0 : -currentNormXRef.current * CONFIG.parallaxMax * parallaxScale;
-        const paraY = prefersReducedMotion ? 0 : -currentNormYRef.current * CONFIG.parallaxMax * parallaxScale;
-
-        el.style.transform = `translate3d(${(projX + paraX).toFixed(1)}px, ${(-projY + paraY).toFixed(1)}px, 0) translate(-50%, -50%) scale(${projScale.toFixed(3)})`;
-        el.style.opacity = projOpacity.toFixed(2);
-        el.style.filter = projBlur > 0.05 ? `blur(${projBlur.toFixed(1)}px)` : 'none';
-
-        const zIdx = projZ >= 0 ? 20 + Math.round(((projZNorm + 1) / 2) * 20) : 1 + Math.round(((projZNorm + 1) / 2) * 8);
-        el.style.zIndex = String(zIdx);
-
-        const fp = orbitFramePositionsRef.current[ORBIT_LABELS.length + i];
-        fp.x = projX + paraX;
-        fp.y = -projY + paraY;
-        fp.zNorm = projZNorm;
-        fp.scale = projScale;
-        const co = CONFIG.circleOrbits[i];
-        fp.angle = co.initialPhase + ((2 * Math.PI) / co.period) * co.direction * circleTimesRef.current[i];
-        fp.hx = horizClampFactorCircle;
+        fp.opacity = projOpacity;
+        const co = ORBITERS[i].orbit;
+        fp.angle = co.initialPhase + ((2 * Math.PI) / co.period) * co.direction * (isTag ? orbitTimeRef.current : decorTimeRef.current);
+        // hover y press llegan suavizados: la forma la dibuja PlanetSection (planetTagsGL)
+        const on = hoveredTagRef.current === i && !prefersReducedMotion;
+        const grow = (on ? CONFIG.hoverScale : 1) * (pressedTagRef.current === i && !prefersReducedMotion ? CONFIG.pressScale : 1);
+        const ease = 1 - Math.exp(-dt / 0.055);
+        fp.hover += ((on ? 1 : 0) - fp.hover) * ease;
+        fp.grow += (grow - fp.grow) * ease;
+        fp.hx = horizClamp;
         fp.paraX = paraX;
         fp.paraY = paraY;
 
+        if (!isTag) continue;
         const isBehind = projZNorm < -0.2;
-        el.style.pointerEvents = isBehind ? 'none' : 'auto';
-        el.setAttribute('tabindex', isBehind ? '-1' : '0');
+        put(el, 'pointerEvents', isBehind ? 'none' : 'auto');
+        const tab = isBehind ? -1 : 0;
+        if (el.tabIndex !== tab || !el.hasAttribute('tabindex')) el.tabIndex = tab;
 
-        if (isBehind && hoveredCircleIndexRef.current === i) {
-          hoveredCircleIndexRef.current = -1;
-          setHoveredCircle(null);
+        if (isBehind && hoveredTagRef.current === i) {
+          hoveredTagRef.current = -1;
+          setHoveredTag(null);
         }
       }
 
-      // Ítem 2: única llamada por frame con las 8 posiciones ya calculadas.
+      // Ítem 2: única llamada por frame con todas las posiciones ya calculadas.
       if (onOrbitFrameRef.current) onOrbitFrameRef.current(orbitFramePositionsRef.current);
 
       const tAfterDom = performance.now();
@@ -2329,15 +2123,10 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
         spinAngleRef.current += (baseSpinSpeed * spinMultiplierRef.current + dragSpinSpeed) * dt;
 
         const orbitSpeedMultiplier = 1.0 + orbitVelocityPushRef.current;
-        orbitTimeRef.current += orbitSpeedMultiplier * dt;
-
-        for (let i = 0; i < WORKS.length; i++) {
-          const isHovered = hoveredCircleIndexRef.current === i;
-          const targetSpeed = isHovered ? 0.0 : 1.0;
-          const factor = Math.min(1, dt / CONFIG.hoverSlowdown);
-          circleSpeedsRef.current[i] += (targetSpeed - circleSpeedsRef.current[i]) * factor;
-          circleTimesRef.current[i] += circleSpeedsRef.current[i] * orbitSpeedMultiplier * dt;
-        }
+        const target = hoveredTagRef.current >= 0 ? 0 : 1;
+        orbitSpeedRef.current += (target - orbitSpeedRef.current) * Math.min(1, dt / CONFIG.hoverSlowdown);
+        orbitTimeRef.current += orbitSpeedRef.current * orbitSpeedMultiplier * dt;
+        decorTimeRef.current += orbitSpeedMultiplier * dt;
       }
 
       const totalTimeSec = (currentTime - startTimeGlobal) / 1000;
@@ -2361,6 +2150,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
     let lastPointerTime = performance.now();
 
     const handlePointerMove = (e: PointerEvent) => {
+      if (isDraggingRef.current && e.pointerId !== dragPointerRef.current) return;
       if (e.pointerType === 'touch') {
         isTouchDeviceRef.current = true;
       }
@@ -2482,6 +2272,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
 
         dragVelocityXRef.current = (dragDx / dtDrag) / rad * 1.2;
         dragVelocityYRef.current = (-dragDy / dtDrag) / rad * 20;
+        redrawStillRef.current();
       } else {
         const distFromCenter = Math.hypot(dx, dy);
         const isOverDisc = distFromCenter <= rad;
@@ -2489,7 +2280,12 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
       }
     };
 
+    redrawStillRef.current = () => {
+      if (prefersReducedMotion) renderFrame(0, (performance.now() - startTimeGlobal) / 1000);
+    };
+
     const handlePointerDown = (e: PointerEvent) => {
+      if (isDraggingRef.current) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest('button, a, [role="button"]')) {
         return;
@@ -2510,6 +2306,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
 
       if (distFromCenter <= currentRadiusRef.current) {
         isDraggingRef.current = true;
+        dragPointerRef.current = e.pointerId;
         dragVelocityXRef.current = 0;
         dragVelocityYRef.current = 0;
         lastDragPointerXRef.current = e.clientX;
@@ -2526,7 +2323,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
     };
 
     const handlePointerUp = (e: PointerEvent) => {
-      if (isDraggingRef.current) {
+      if (isDraggingRef.current && e.pointerId === dragPointerRef.current) {
         isDraggingRef.current = false;
         try {
           container.releasePointerCapture(e.pointerId);
@@ -2683,9 +2480,11 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       spinAngleRef.current -= CONFIG.keyboardRotateStep;
+      redrawStillRef.current();
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
       spinAngleRef.current += CONFIG.keyboardRotateStep;
+      redrawStillRef.current();
     }
   };
 
@@ -2704,26 +2503,6 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
         touchAction: 'pan-y',
       }}
     >
-      {/* Capa A / C: 4 Etiquetas Orbitando en DOM (aria-hidden decorativo) */}
-      {ORBIT_LABELS.map((orbit, idx) => (
-        <div
-          ref={(el) => {
-            labelRefs.current[idx] = el;
-          }}
-          key={orbit.id}
-          className="absolute will-change-transform select-none pointer-events-none transition-none"
-          style={{
-            left: '50%',
-            top: '50%',
-            transform: 'translate3d(0, 0, 0) translate(-50%, -50%)',
-            zIndex: 'var(--z-orbit-front, 20)',
-          }}
-          aria-hidden="true"
-        >
-          <DecorGlyph kind={idx} />
-        </div>
-      ))}
-
       {/* capas de PlanetSection (estelas, cometa): debajo y encima del globo */}
       {under && (
         <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ zIndex: 'var(--z-orbit-back, 5)' }}>
@@ -2736,160 +2515,132 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
         </div>
       )}
 
-      {/* Capa A / C: 4 Círculos de Previews de Trabajos en Órbita */}
-      {WORKS.map((work, idx) => {
-        const isHovered = hoveredCircle === idx;
-        // reduced-motion: el hover muestra el título (fundido) pero el círculo no crece
+      {/* Capa A / C: objetos decorativos en las órbitas libres */}
+      {PLANET_DECOR.map((d, k) => (
+        <div
+          key={d.shape}
+          ref={(el) => {
+            tagRefs.current[N_TAGS + k] = el;
+          }}
+          data-decor={d.shape}
+          aria-hidden="true"
+          className="absolute will-change-transform select-none pointer-events-none"
+          style={{ left: '50%', top: '50%', transform: 'translate3d(0, 0, 0) translate(-50%, -50%)', zIndex: 12 }}
+        >
+          <div style={d.shape === 'probe' || d.shape === 'planet' ? { filter: PAPER_EDGE } : undefined}>
+            <DecorGlyph shape={d.shape} />
+          </div>
+        </div>
+      ))}
+
+      {/* Capa A / C: las etiquetas. La forma la pinta PlanetSection en su lienzo; acá va el
+          lugar que ocupa (para el clic y el foco) y la plaquita con el nombre. */}
+      {PLANET_TAGS.map((tag, idx) => {
+        const isHovered = hoveredTag === idx;
+        // reduced-motion: el hover solo pinta la plaquita; nada crece
         const reduceHover = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const hasUrl = Boolean(work.url && work.url.trim().length > 0);
-        const isHash = hasUrl && work.url.startsWith('#');
-        const name = (work.categoryNumber && CATEGORY_NAME[work.categoryNumber]) || work.title;
-
-        const commonProps = {
-          ref: (el: HTMLElement | null) => {
-            circleRefs.current[idx] = el;
-          },
-          'aria-label': `Ver trabajos de ${name}`,
-          // hover solo con mouse: en touch el tap dejaba el círculo agrandado y el
-          // título pegado (el tap igual filtra y baja a la grilla)
-          onPointerEnter: (e: React.PointerEvent) => e.pointerType === 'mouse' && handleCircleMouseEnter(idx),
-          onPointerLeave: (e: React.PointerEvent) => e.pointerType === 'mouse' && handleCircleMouseLeave(idx),
-          onFocus: (e: React.FocusEvent<HTMLElement>) => e.currentTarget.matches(':focus-visible') && handleCircleMouseEnter(idx),
-          onBlur: () => handleCircleMouseLeave(idx),
-          onKeyDown: (e: React.KeyboardEvent) => {
-            if (e.key === 'Escape') {
-              handleCircleMouseLeave(idx);
-              (e.currentTarget as HTMLElement).blur();
-            }
-          },
-          className: "absolute will-change-transform block select-none cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#2F6F6B] focus-visible:outline-offset-4 rounded-full",
-          style: {
-            left: '50%',
-            top: '50%',
-            transform: 'translate3d(0, 0, 0) translate(-50%, -50%)',
-            zIndex: 'var(--z-orbit-front, 20)',
-          },
-        };
-
-        const innerContent = (
-          <>
-            {/* al apretar la lente cede apenas (también en el teléfono, donde no hay hover) */}
-            <div className="transition-transform duration-[160ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:group-active:scale-[0.97]">
-            {/* la pieza como una lente: aro de papel, filete de tinta y sombra baja */}
-            <div
-              className="relative rounded-full overflow-hidden transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform flex items-center justify-center w-[64px] h-[64px] md:w-[90px] md:h-[90px]"
-              style={{
-                border: '3px solid #f2efe6',
-                boxShadow: '0 0 0 1px rgba(25, 21, 16, 0.6), 0 14px 26px -12px rgba(25, 21, 16, 0.5)',
-                backgroundColor: '#f2efe6',
-                transform: isHovered && !reduceHover ? `scale(${CONFIG.hoverScale})` : 'scale(1)',
-              }}
-            >
-              <img
-                src={work.src}
-                alt={work.title}
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  const fallback = work.placeholder || asset(`/previews/placeholder-${idx + 1}.svg`);
-                  if (target.getAttribute('src') !== fallback) {
-                    target.src = fallback;
-                  }
-                }}
-                className="w-full h-full object-cover pointer-events-none select-none"
-                loading="eager"
-              />
-            </div>
-            </div>
-
-            {/* la plaquita: un hilo y el nombre del filtro que abre (siempre visible:
-                el círculo dice qué es sin tener que pasarle el mouse). Con hover baja
-                lo mismo que crece el círculo y se pinta con el acento. */}
-            <span
-              aria-hidden="true"
-              className={`absolute left-1/2 top-full -translate-x-1/2 flex flex-col items-center pointer-events-none transition-[translate] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                isHovered && !reduceHover ? 'translate-y-[6px] md:translate-y-[9px]' : 'translate-y-0'
-              }`}
-            >
-              <span className="block w-px h-[9px] md:h-[12px] bg-[#191510]" />
-              <span
-                className={`block whitespace-nowrap rounded-[2px] px-2 pt-[5px] pb-[4px] font-sans text-[14px] font-semibold uppercase leading-none tracking-[0.08em] text-[#f2efe6] transition-colors duration-150 ease-[ease] group-focus-visible:bg-[#2f6f6b] ${
-                  isHovered ? 'bg-[#2f6f6b]' : 'bg-[#191510]'
-                }`}
-              >
-                {name}
-              </span>
-            </span>
-          </>
-        );
-
-        if (!hasUrl) {
-          return (
-            <button
-              key={work.src}
-              type="button"
-              {...commonProps}
-            >
-              {innerContent}
-            </button>
-          );
-        }
-
-        if (isHash) {
-          return (
-            <a
-              key={work.src}
-              href={work.url}
-              onClick={(e) => {
-                e.preventDefault();
-                // el círculo es un filtro: la grilla de trabajos muestra su categoría
-                window.dispatchEvent(new CustomEvent('works:filter', { detail: work.categoryNumber }));
-                const target = document.querySelector(work.url);
-                if (target) {
-                  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                  // la bajada la hace GSAP (como «volver arriba» en la navbar) y no el scroll
-                  // suave del navegador: si ScrollTrigger se recalcula en el medio (recién
-                  // cargada la página, o en el teléfono cuando cambia el alto de la ventana),
-                  // el nativo se corta y no vuelve a arrancar; el tween sigue escribiendo el
-                  // scroll cuadro a cuadro. Moverse a la vista: ease-in-out; si el usuario
-                  // mueve la rueda, autoKill corta y manda él.
-                  const go = () => {
-                    if (reduce) {
-                      target.scrollIntoView();
-                      return;
-                    }
-                    const dist = Math.abs(target.getBoundingClientRect().top);
-                    gsap.to(window, {
-                      scrollTo: { y: target, autoKill: true },
-                      duration: Math.min(1, 0.45 + dist / 5000),
-                      ease: EASE.move,
-                      overwrite: 'auto',
-                    });
-                  };
-                  go();
-                  // por las dudas, si el recálculo llega igual a cortar el tween
-                  const again = () => {
-                    if (Math.abs(target.getBoundingClientRect().top) > 2 && !gsap.isTweening(window)) go();
-                  };
-                  ScrollTrigger.addEventListener('refresh', again);
-                  window.setTimeout(() => ScrollTrigger.removeEventListener('refresh', again), 2500);
-                }
-              }}
-              {...commonProps}
-            >
-              {innerContent}
-            </a>
-          );
-        }
+        const name = tag.name ?? tag.label;
 
         return (
           <a
-            key={work.src}
-            href={work.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            {...commonProps}
+            key={tag.shape}
+            ref={(el) => {
+              tagRefs.current[idx] = el;
+            }}
+            data-tag={tag.shape}
+            href="#selected-projects"
+            aria-label={tag.filter === '000' ? `${tag.label}: ver todos los trabajos` : `${tag.label}: ver trabajos de ${FILTER_NAME[tag.filter]}`}
+            title={name === tag.label ? undefined : name}
+            // hover solo con mouse: en touch el tap dejaba la etiqueta agrandada (el tap
+            // igual filtra y baja a la grilla)
+            onPointerEnter={(e) => e.pointerType === 'mouse' && handleTagEnter(idx)}
+            onPointerLeave={() => handleTagLeave(idx)}
+            onPointerDown={() => {
+              pressedTagRef.current = idx;
+            }}
+            onPointerUp={() => {
+              pressedTagRef.current = -1;
+            }}
+            onPointerCancel={() => {
+              pressedTagRef.current = -1;
+            }}
+            onFocus={(e) => e.currentTarget.matches(':focus-visible') && handleTagEnter(idx)}
+            onBlur={() => handleTagLeave(idx)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                handleTagLeave(idx);
+                e.currentTarget.blur();
+              }
+            }}
+            onClick={(e) => {
+              e.preventDefault();
+              // la etiqueta es un filtro: la grilla de trabajos muestra su categoría
+              window.dispatchEvent(new CustomEvent(FILTER_EVENT, { detail: tag.filter }));
+              const target = document.getElementById('selected-projects');
+              if (!target) return;
+              const instant = byKeyboard() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              // la bajada la hace GSAP (como «volver arriba» en la navbar) y no el scroll
+              // suave del navegador: si ScrollTrigger se recalcula en el medio (recién
+              // cargada la página, o en el teléfono cuando cambia el alto de la ventana),
+              // el nativo se corta y no vuelve a arrancar; el tween sigue escribiendo el
+              // scroll cuadro a cuadro. Moverse a la vista: ease-in-out; si el usuario
+              // mueve la rueda, autoKill corta y manda él.
+              const go = () => {
+                if (instant) {
+                  target.scrollIntoView();
+                  return;
+                }
+                const dist = Math.abs(target.getBoundingClientRect().top);
+                gsap.to(window, {
+                  scrollTo: { y: target, autoKill: true },
+                  duration: Math.min(1, 0.45 + dist / 5000),
+                  ease: EASE.move,
+                  overwrite: 'auto',
+                });
+              };
+              go();
+              // por las dudas, si el recálculo llega igual a cortar el tween
+              const again = () => {
+                if (Math.abs(target.getBoundingClientRect().top) > 2 && !gsap.isTweening(window)) go();
+              };
+              ScrollTrigger.addEventListener('refresh', again);
+              window.setTimeout(() => ScrollTrigger.removeEventListener('refresh', again), 2500);
+            }}
+            // la forma es chica: el área para tocarla sobresale 8 px, y en el teléfono lo que haga
+            // falta para llegar a 44 (la plaquita también cuenta)
+            className="absolute will-change-transform block select-none cursor-pointer group before:absolute before:-inset-[13px] md:before:-inset-2 before:content-[''] focus-visible:outline-2 focus-visible:outline-[#2F6F6B] focus-visible:outline-offset-4 rounded-full"
+            style={{
+              left: '50%',
+              top: '50%',
+              transform: 'translate3d(0, 0, 0) translate(-50%, -50%)',
+              zIndex: 'var(--z-orbit-front, 20)',
+            }}
           >
-            {innerContent}
+            <span
+              data-tag-shape
+              aria-hidden="true"
+              className="block rounded-full w-[36px] h-[36px] md:w-[46px] md:h-[46px] lg:w-[56px] lg:h-[56px]"
+              style={flat ? { background: tag.flat, boxShadow: '0 0 0 3px #f2efe6' } : undefined}
+            />
+
+            {/* la plaquita: un hilo y el nombre (siempre visible: la forma llama, el nombre
+                dice qué es). Con hover baja lo mismo que crece la forma y se pinta con el
+                acento. */}
+            <span
+              aria-hidden="true"
+              className={`absolute left-1/2 top-full -translate-x-1/2 flex flex-col items-center transition-[translate] duration-200 ease-[var(--arch-ease)] motion-reduce:transition-none ${
+                isHovered && !reduceHover ? 'translate-y-[7px] lg:translate-y-[10px]' : 'translate-y-0'
+              }`}
+            >
+              <span className="block w-px h-[6px] md:h-[8px] bg-[#191510]" />
+              <span
+                className={`block whitespace-nowrap rounded-[2px] px-[6px] pt-[4px] pb-[3px] font-sans text-[0.75rem] font-semibold uppercase leading-none tracking-[0.08em] text-[#f2efe6] transition-colors duration-150 ease-[ease] group-focus-visible:bg-[#2f6f6b] ${
+                  isHovered ? 'bg-[#2f6f6b]' : 'bg-[#191510]'
+                }`}
+              >
+                {tag.label}
+              </span>
+            </span>
           </a>
         );
       })}

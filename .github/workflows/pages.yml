@@ -41,8 +41,9 @@ jobs:
             src/data/youtube-works.json
             public/works/yt
             public/works/thumbs/yt
-          key: youtube-${{ github.run_id }}
-          restore-keys: youtube-
+          key: youtube-v3-${{ github.run_id }}
+          # v3: las piezas cambiaron de forma (origen, disciplinas, fotogramas)
+          restore-keys: youtube-v3-
 
       # ffmpeg pasa las miniaturas a webp y mide los Shorts
       - name: Traer los videos del canal
@@ -57,7 +58,7 @@ jobs:
             src/data/youtube-works.json
             public/works/yt
             public/works/thumbs/yt
-          key: youtube-${{ github.run_id }}
+          key: youtube-v3-${{ github.run_id }}
 
       - id: pages
         uses: actions/configure-pages@v5
@@ -66,14 +67,9 @@ jobs:
       - name: Armar el sitio
         run: npx vite build --base="${{ steps.pages.outputs.base_path }}/"
 
-      # GitHub Pages no conoce las rutas de la app. /works y /about también son carpetas de
-      # public/, así que Pages las abre con barra al final: un index.html en cada una responde
-      # 200 (bueno para buscadores) y cualquier otra ruta cae en 404.html
+      # un index.html en /works y /about, y 404.html para el resto
       - name: Rutas directas
-        run: |
-          cp dist/index.html dist/404.html
-          cp dist/index.html dist/works/index.html
-          cp dist/index.html dist/about/index.html
+        run: node scripts/rutas.mjs
 
       - uses: actions/upload-pages-artifact@v4
         with:

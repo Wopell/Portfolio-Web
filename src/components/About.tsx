@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, type CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ABOUT, type SoftwareItem } from '../data/about';
 import { asset } from '../lib/asset';
+import { Frames } from './works/Frames';
 import './about.css';
 
 /**
@@ -11,7 +12,7 @@ import './about.css';
  *  1. Portada: la foto y el nombre enorme.
  *  2. Alias (banda turquesa): Wopell, el personaje dibujado, y el software con su nivel.
  *  3. Experiencia: los trabajos como polaroids y los años en turquesa.
- *  4. Intereses (banda marrón): la meta, el loop de Arcane y los intereses entre corchetes.
+ *  4. Intereses (banda marrón): la meta, escenas de Arcane y los intereses entre corchetes.
  *  5. Logros.
  *  6. Contacto: los canales en letra enorme.
  * Todo es dato real de Tomy (CV y la versión anterior de esta página). Los niveles de
@@ -70,34 +71,21 @@ function Slot({ item, index, next }: { item: Item; index: number; next?: boolean
   );
 }
 
-/* el loop de Arcane: corre solo en pantalla y sin audio; con reduced-motion, el póster */
-function ArcaneLoop() {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) v.play().catch(() => {});
-        else v.pause();
-      },
-      { threshold: 0.25 }
-    );
-    io.observe(v);
-    return () => io.disconnect();
-  }, []);
+/* el proyecto de Arcane, del canal de YouTube: sus escenas pasan sobre la portada */
+const ARCANE = [1, 2].map((i) => asset(`/works/yt/PCSUEZ2ZALM-${i}.webp`));
+
+function ArcaneScenes() {
   return (
     <figure className="ab__loop">
-      <video
-        ref={ref}
-        src={asset('/works/loops/arcane.mp4')}
-        poster={asset('/works/arcane-0.webp')}
-        muted
-        loop
-        playsInline
-        preload="none"
-        aria-label="Loop del proyecto personal Arcane: una ciudad de noche bajo la luna"
-      />
+      <div className="ab__loop-media">
+        <img
+          src={asset('/works/yt/PCSUEZ2ZALM-0.webp')}
+          alt="Escenas del proyecto personal Arcane: un callejón en luz roja, un espejo y una ciudad de noche bajo la luna"
+          loading="lazy"
+          decoding="async"
+        />
+        <Frames frames={ARCANE} />
+      </div>
       <figcaption>[ Arcane · proyecto personal, Escuela Da Vinci ]</figcaption>
     </figure>
   );
@@ -236,8 +224,10 @@ export default function About() {
                     onError={(e) => e.currentTarget.parentElement?.classList.add('is-missing')}
                   />
                 </span>
-                {/* una línea: las polaroids se enciman; el texto completo queda en el title */}
-                <figcaption title={p.caption}>{`[ ${p.caption} ]`}</figcaption>
+                {/* hasta dos líneas: las polaroids se enciman; el texto completo queda en el title */}
+                <figcaption title={p.caption}>
+                  <span>{`[ ${p.caption} ]`}</span>
+                </figcaption>
               </figure>
             ))}
           </div>
@@ -270,7 +260,7 @@ export default function About() {
             digital.
           </h3>
         </div>
-        <ArcaneLoop />
+        <ArcaneScenes />
         {TAGS.length > 0 && (
           <ul className="ab__tags" aria-label="Intereses y hobbies">
             {TAGS.map((t) => (

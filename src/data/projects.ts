@@ -10,11 +10,11 @@ export interface ProjectItem {
   title: string;
   client: string;
   tag: string;
-  /** formato · duración del archivo original */
+  /** tecnología de la web · duración del video */
   year: string;
   image: string;
-  /** loop corto del video y su proporción */
-  loop?: string;
+  /** otros momentos de la pieza, y su proporción */
+  frames?: string[];
   ratio?: '16/9' | '9/16' | '1/1';
   /** el video en YouTube: la ficha lo reproduce al tocar «Reproducir» */
   youtubeId?: string;
@@ -47,7 +47,7 @@ export function workToProject(w: Work): ProjectItem {
     tag: w.kind,
     year: [w.format, w.duration].map((s) => s.trim()).filter(Boolean).join(' · '),
     image: w.image,
-    loop: w.loop,
+    frames: w.frames,
     ratio: w.ratio,
     youtubeId: w.youtubeId,
     url: w.url,

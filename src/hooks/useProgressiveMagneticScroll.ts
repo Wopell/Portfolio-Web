@@ -22,7 +22,7 @@ interface ProgressiveMagneticOptions {
    */
   exponent?: number;
   /**
-   * Maximum displacement speed added per frame tick (in px).
+   * Maximum displacement speed, in px per 1/60 s (the pull is scaled by the real frame time).
    * @default 4.5
    */
   maxPullSpeed?: number;
@@ -106,8 +106,13 @@ export function useProgressiveMagneticScroll({
     window.addEventListener("touchmove", handleTouchMove, { passive: true });
 
     // Physics Engine Loop (rAF) running continuously in real time
-    const physicsTick = () => {
+    let lastTick = performance.now();
+    let carry = 0; // fracciones de píxel: el scroll solo avanza de a píxeles enteros
+    const physicsTick = (now: number) => {
       if (!active) return;
+      // en cuadros de 60 Hz: en un monitor de 240 Hz tiraba cuatro veces más fuerte
+      const step = Math.max(0, Math.min(2, (now - lastTick) * 0.06));
+      lastTick = now;
 
       const currentScrollY = window.scrollY;
       const targetScrollY = window.innerHeight * scrollytellingRangeVh;
@@ -129,13 +134,16 @@ export function useProgressiveMagneticScroll({
           // Calculate magnetic pull displacement towards target 400vh (smooth entrance tracking)
           const remainingDistance = targetScrollY - currentScrollY;
           const pullAmount = Math.min(
-            remainingDistance * 0.015 * forceMultiplier + (forceMultiplier * maxPullSpeed),
+            (remainingDistance * 0.015 * forceMultiplier + forceMultiplier * maxPullSpeed) * step,
             remainingDistance
           );
 
-          if (pullAmount > 0.05) {
+          carry += pullAmount;
+          const whole = Math.floor(carry);
+          if (whole >= 1) {
+            carry -= whole;
             window.scrollBy({
-              top: pullAmount,
+              top: whole,
               behavior: "instant" as ScrollBehavior,
             });
           }

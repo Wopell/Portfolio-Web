@@ -1,5 +1,5 @@
 /**
- * finaleGL — el fondo de la placa de contacto: un loop de video a pantalla completa,
+ * finaleGL — el fondo de la placa de contacto: las piezas a pantalla completa,
  * con su color, grano fino y viñeta suave (sin tubo curvo ni líneas de barrido).
  * Detrás del bloque de contacto lo desenfoca el vidrio del bloque (CSS), no el shader.
  *
@@ -131,8 +131,8 @@ void main() {
 }`;
 
 export interface FinaleGL {
-  /** cambia la fuente (video o imagen) y dispara el golpe de señal */
-  setSource(el: HTMLVideoElement | HTMLImageElement, glitch?: boolean): void;
+  /** cambia la imagen; con golpe, entra en bloques que se resuelven */
+  setSource(el: HTMLImageElement, glitch?: boolean): void;
   /** posición del puntero en px relativos al canvas; `jump` la mueve sin empujar
    *  (un dedo que se apoya en otro lado no es un arrastre) */
   pointer(x: number, y: number, jump?: boolean): void;
@@ -150,7 +150,6 @@ const compile = (gl: WebGLRenderingContext, type: number, src: string) => {
   const s = gl.createShader(type)!;
   gl.shaderSource(s, src);
   gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader');
   return s;
 };
 
@@ -160,8 +159,16 @@ const program = (gl: WebGLRenderingContext, frag: string) => {
   gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, frag));
   gl.bindAttribLocation(p, 0, 'aPos');
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
+  // no se pregunta el resultado acá: preguntar obliga a esperar al compilador
   return p;
+};
+
+/** espera a que terminen de compilar sin trabar la página (se arma mientras se scrollea) */
+const linked = async (gl: WebGLRenderingContext, progs: WebGLProgram[]) => {
+  const par = gl.getExtension('KHR_parallel_shader_compile');
+  const ready = () => !par || gl.isContextLost() || progs.every((p) => gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR));
+  while (!ready()) await new Promise((r) => window.setTimeout(r, 30));
+  return progs.every((p) => gl.getProgramParameter(p, gl.LINK_STATUS));
 };
 
 const makeTex = (gl: WebGLRenderingContext) => {
@@ -176,19 +183,14 @@ const makeTex = (gl: WebGLRenderingContext) => {
 
 /** `grid`: el elemento con la cuadrícula de papel (.paper-grid), para que los
  *  cuadritos de la entrada coincidan con los de la página; `cell`: su lado en px CSS */
-export function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | null = null, cell = 28): FinaleGL | null {
+export async function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | null = null, cell = 28): Promise<FinaleGL | null> {
   // con alfa: mientras entra, lo que todavía es papel es transparente
   const gl = canvas.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
   if (!gl) return null;
 
-  let flowProg: WebGLProgram;
-  let mainProg: WebGLProgram;
-  try {
-    flowProg = program(gl, FLOW_FRAG);
-    mainProg = program(gl, MAIN_FRAG);
-  } catch {
-    return null;
-  }
+  const flowProg = program(gl, FLOW_FRAG);
+  const mainProg = program(gl, MAIN_FRAG);
+  if (!(await linked(gl, [flowProg, mainProg]))) return null;
 
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -235,7 +237,10 @@ export function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | null =
   const STEP = 1 / 60;
   let stepAcc = 0;
 
-  let source: HTMLVideoElement | HTMLImageElement | null = null;
+  let source: HTMLImageElement | null = null;
+  // ¿hay imagen nueva para subir? Cada una se sube una sola vez (subir la misma en cada cuadro
+  // de la pantalla cuesta unos 20 ms)
+  let fresh = false;
   let srcW = 16;
   let srcH = 9;
   let glitch = 0;
@@ -268,16 +273,10 @@ export function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | null =
   let flowAllocated = false;
 
   const upload = () => {
-    if (!source) return;
-    if (source instanceof HTMLVideoElement) {
-      if (source.readyState < 2) return; // todavía sin cuadro: queda el anterior
-      srcW = source.videoWidth || srcW;
-      srcH = source.videoHeight || srcH;
-    } else {
-      if (!source.complete || !source.naturalWidth) return;
-      srcW = source.naturalWidth;
-      srcH = source.naturalHeight;
-    }
+    if (!source || !fresh || !source.complete || !source.naturalWidth) return;
+    srcW = source.naturalWidth;
+    srcH = source.naturalHeight;
+    fresh = false;
     gl.bindTexture(gl.TEXTURE_2D, videoTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     try {
@@ -370,6 +369,7 @@ export function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | null =
   return {
     setSource(el, withGlitch = true) {
       source = el;
+      fresh = true;
       if (withGlitch) glitch = 1;
     },
     pointer(x, y, jump = false) {

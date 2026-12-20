@@ -8,3 +8,6 @@ shots/
 .env*
 !.env.example
 *.zip
+.vercel
+
+.vercel

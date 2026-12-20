@@ -6,6 +6,7 @@ import About from "./About";
 import { useProgressiveMagneticScroll } from "../hooks/useProgressiveMagneticScroll";
 
 import { useWorksState } from "../context/WorksStateContext";
+import { SCROLL_SPRING } from "../lib/scrollSpring";
 
 /** progreso en el que la pantalla ya es blanco puro y se pasa a /works */
 const NAVIGATE_AT = 0.985;
@@ -45,12 +46,8 @@ export default function Home({ activeTab = "works" }: HomeProps) {
     return isAbout ? 0 : y;
   });
 
-  // Apply custom spring physics (damping: 30, stiffness: 160, mass: 0.8) ONLY to works scroll
-  const springScrollY = useSpring(worksScrollY, {
-    damping: 30,
-    stiffness: 160,
-    mass: 0.8
-  });
+  // Apply the shared scroll spring ONLY to works scroll
+  const springScrollY = useSpring(worksScrollY, SCROLL_SPRING);
   // reduced-motion: sin inercia, la intro sigue al scroll 1:1
   const [still] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -71,11 +68,6 @@ export default function Home({ activeTab = "works" }: HomeProps) {
     if (p <= 0.05) return 1;
     if (p >= 0.16) return 0;
     return 1 - (p - 0.05) / 0.11;
-  });
-
-  const heroY = useTransform(scrollY, (y) => {
-    if (isAbout) return -y;
-    return 0;
   });
 
   const [showOverlay, setShowOverlay] = useState(true);
@@ -103,6 +95,30 @@ export default function Home({ activeTab = "works" }: HomeProps) {
       navigate("/works");
     }
   });
+
+  // al girar el teléfono cambia el alto, y con él el largo de la intro: se mantiene el punto del
+  // recorrido (si no, desde la mitad saltaba al final y pasaba sola a /works)
+  useEffect(() => {
+    if (isAbout) return;
+    let w = window.innerWidth;
+    let screens = window.scrollY / window.innerHeight; // dónde está, en alturas de pantalla
+    const remember = () => {
+      screens = window.scrollY / window.innerHeight;
+    };
+    const keepPlace = () => {
+      if (window.innerWidth === w) return; // la barra del navegador que aparece y desaparece
+      w = window.innerWidth;
+      const y = screens * window.innerHeight;
+      window.scrollTo(0, y);
+      smoothScrollY.jump(y);
+    };
+    window.addEventListener("scroll", remember, { passive: true });
+    window.addEventListener("resize", keepPlace);
+    return () => {
+      window.removeEventListener("scroll", remember);
+      window.removeEventListener("resize", keepPlace);
+    };
+  }, [isAbout, smoothScrollY]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -135,11 +151,10 @@ export default function Home({ activeTab = "works" }: HomeProps) {
       {/* Hero UI Overlay: Enmasked literally by the shrinking white frame mask as it contracts */}
       {showOverlay && (
         <motion.div 
-          className="fixed top-0 left-0 w-full h-screen pointer-events-none z-20"
+          className={`${isAbout ? "absolute" : "fixed"} top-0 left-0 w-full h-screen pointer-events-none z-20`}
           style={{ 
             clipPath: "url(#hero-text-cutout-mask)",
             opacity: heroOpacity,
-            y: heroY,
           }}
         >
           {/* Hero Content vertically and horizontally centered inside the bottom-left white cutout square */}
@@ -155,8 +170,9 @@ export default function Home({ activeTab = "works" }: HomeProps) {
             <div className="mt-3 font-sans text-zinc-950">
               <p className="text-base font-semibold leading-snug">Tomy Powell</p>
               {/* las mismas palabras que los filtros de /works */}
-              <p className="text-sm font-medium leading-snug text-zinc-700">Animación · 3D · IA · Postproducción</p>
-              <p className="mt-3 text-[0.875rem] font-semibold uppercase tracking-[0.08em] text-zinc-600" aria-hidden="true">
+              {/* con el teléfono acostado el recorte mide ~80 px: quedan el título y el nombre */}
+              <p className="text-sm font-medium leading-snug text-zinc-700 [@media(max-height:480px)]:hidden">Animación · 3D · IA · Postproducción</p>
+              <p className="mt-3 text-[0.875rem] font-semibold uppercase tracking-[0.08em] text-zinc-600 [@media(max-height:480px)]:hidden" aria-hidden="true">
                 Deslizá ↓
               </p>
             </div>
