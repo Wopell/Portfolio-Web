@@ -46,6 +46,13 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
 
 ## Layout
 
+- En todas las páginas, arriba a la derecha y fijo: el CV para bajar (`CvButton`). Lo más sutil
+  posible, por pedido de Tomy: la flecha de descarga y «CV», sin la palabra «descargar», en una
+  píldora blanca de 44px de alto como la casita (hover en tinta, la flecha baja 2px con mouse,
+  press 0.97, la misma entrada que la navbar). Desde 640px va
+  en la fila de la navbar, a la altura de la casita; más angosto, justo debajo de la navbar sobre el
+  borde derecho, porque al lado no entra sin achicar las pestañas. Es el único lugar del CV. La
+  ficha y la pantalla de carga lo tapan, como a la navbar.
 - `/`: intro de fotogramas en la máscara escalonada. En el recorte: «PORTFOLIO», tu nombre,
   la oferta con las mismas palabras que los filtros («Animación · 3D · IA · Postproducción») y
   «Deslizá ↓». Una sola forma de entrar: el scroll (la navbar es navegación, no atajo).
@@ -281,6 +288,10 @@ esa lista va primero; el resto, al final.
   toda ruta de `public/` escrita en código pasa por `asset()` (`src/lib/asset.ts`) y el router usa
   esa base.
 - En los dos, `scripts/rutas.mjs` deja un `index.html` en `/works` y `/about`, y `404.html` para el resto.
+- **El CV** que se baja es `public/cv/Tomy_Powell_CV_Motion.pdf`: una copia del PDF de Illustrator
+  sin el celular y sin la miniatura ni las rutas de archivos que Illustrator guarda adentro, porque
+  queda público. Si el CV cambia, exportarlo sin el número y reemplazar ese archivo (el nombre está
+  en `src/data/cv.ts`).
 
 ## Nunca
 

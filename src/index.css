@@ -473,3 +473,25 @@
   clip-path: polygon(0 0, 160px 0, 185px 100%, 100% 100%, 100% 100%, 0 100%);
 }
 
+
+/* el CV fijo arriba a la derecha (CvButton): con mouse la flecha baja 2px; mismo anillo
+   de foco que el resto */
+.cv-btn__arrow {
+  flex: none;
+  transition: transform 200ms var(--arch-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cv-btn:hover .cv-btn__arrow {
+    transform: translateY(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-btn__arrow {
+    transition: none;
+    transform: none !important;
+  }
+}
+.cv-btn:focus-visible {
+  outline: 2px solid var(--arch-accent, #2f6f6b);
+  outline-offset: 3px;
+}
