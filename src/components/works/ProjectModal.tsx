@@ -1,20 +1,21 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowUpRight, Play, X } from 'lucide-react';
 import { byKeyboard } from '../../lib/inputMode';
+import { useT, type Txt } from '../../lib/idioma';
 import { ProjectItem } from '../../data/projects';
 import { thumbOf } from '../../data/display-works';
 import { Frames } from './Frames';
 import './hub.css';
 
 /** qué dice el botón que lleva a la pieza, según dónde está */
-const linkLabel = (url: string) =>
+const linkLabel = (url: string): Txt =>
   /youtube\.com|youtu\.be/.test(url)
-    ? 'Ver en YouTube'
+    ? { es: 'Ver en YouTube', en: 'Watch on YouTube' }
     : /behance\.net/.test(url)
-      ? 'Ver en Behance'
+      ? { es: 'Ver en Behance', en: 'View on Behance' }
       : /instagram\.com/.test(url)
-        ? 'Ver en Instagram'
-        : 'Abrir la web';
+        ? { es: 'Ver en Instagram', en: 'View on Instagram' }
+        : { es: 'Abrir la web', en: 'Open the website' };
 
 const NO_FRAMES: string[] = [];
 
@@ -30,6 +31,7 @@ export const ProjectModal: React.FC<{
   project: ProjectItem | null;
   onClose: () => void;
 }> = ({ project, onClose }) => {
+  const t = useT();
   const [rendered, setRendered] = useState<ProjectItem | null>(null);
   const [open, setOpen] = useState(false);
   const [instant, setInstant] = useState(false);
@@ -110,7 +112,7 @@ export const ProjectModal: React.FC<{
 
   if (!rendered) return null;
   // datos incompletos: sin título vacío ni separadores huérfanos
-  const title = rendered.title.trim() || 'Sin título';
+  const title = rendered.title.trim() || t('Sin título', 'Untitled');
   const vertical = rendered.ratio === '9/16';
   const square = rendered.ratio === '1/1';
   const meta = [rendered.client, rendered.tag, rendered.year].map((s) => (s ?? '').trim()).filter(Boolean);
@@ -119,7 +121,7 @@ export const ProjectModal: React.FC<{
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Proyecto ${title}`}
+      aria-label={t(`Proyecto ${title}`, `Project ${title}`)}
       className={`sheet${open ? ' is-open' : ''}${instant ? ' is-instant' : ''} fixed inset-0 z-[120] flex items-center justify-center p-4 md:p-8 bg-[#191510]/85 backdrop-blur-md`}
       onClick={close}
     >
@@ -135,7 +137,7 @@ export const ProjectModal: React.FC<{
           data-modal-close
           onClick={close}
           className="mt-4 mr-4 shrink-0 w-11 h-11 flex items-center justify-center rounded-full bg-[#191510]/60 text-white hover:bg-white hover:text-[#191510] [transition:background-color_200ms_ease,color_200ms_ease,scale_160ms_var(--arch-ease)] motion-safe:active:scale-[0.97] shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
-          aria-label="Cerrar modal"
+          aria-label={t('Cerrar modal', 'Close')}
         >
           <X size={18} />
         </button>
@@ -168,7 +170,7 @@ export const ProjectModal: React.FC<{
             (playing ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${rendered.youtubeId}?autoplay=1&rel=0&playsinline=1`}
-                title={`${title} en YouTube`}
+                title={t(`${title} en YouTube`, `${title} on YouTube`)}
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 onLoad={(e) => e.currentTarget.classList.add('is-on')}
                 className="player absolute inset-0 z-20 w-full h-full border-0"
@@ -177,7 +179,7 @@ export const ProjectModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setPlaying(true)}
-                aria-label={`Reproducir ${title}`}
+                aria-label={t(`Reproducir ${title}`, `Play ${title}`)}
                 className="group absolute inset-0 z-10 flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-white focus-visible:-outline-offset-4"
               >
                 <span className="flex items-center justify-center w-16 h-16 rounded-full bg-[#f2efe6] text-[#191510] shadow-lg [transition:scale_160ms_var(--arch-ease),background-color_150ms_ease] group-hover:bg-white motion-safe:pointer-fine:group-hover:scale-[1.04] motion-safe:group-active:scale-[0.97]">
@@ -216,7 +218,7 @@ export const ProjectModal: React.FC<{
               }`}
               style={{ fontFamily: 'var(--arch-sans)' }}
             >
-              {linkLabel(rendered.url)}
+              {t(linkLabel(rendered.url))}
               <ArrowUpRight size={16} aria-hidden="true" />
             </a>
           )}

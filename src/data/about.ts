@@ -7,16 +7,17 @@
  * mismo selector de abajo al centro que /works (DevDataToggle). En producción siempre
  * son los reales.
  */
+import type { Txt } from '../lib/idioma';
 import { readDataMode, WORST_EMAIL } from './worst-case';
 
 export interface SoftwareItem {
-  code: string;
-  name: string;
+  code: Txt;
+  name: Txt;
   level: number;
 }
 
 export interface SoftwareGroup {
-  name: string;
+  name: Txt;
   items: SoftwareItem[];
   /** lo próximo a aprender: casilla punteada, sin nivel */
   next?: boolean;
@@ -24,15 +25,15 @@ export interface SoftwareGroup {
 
 export interface Polaroid {
   src: string;
-  caption: string;
-  alt: string;
+  caption: Txt;
+  alt: Txt;
 }
 
 export interface LogEntry {
-  when: string;
+  when: Txt;
   title: string;
-  role: string;
-  text: string;
+  role: Txt;
+  text: Txt;
 }
 
 export interface Channel {
@@ -44,12 +45,12 @@ export interface Channel {
 
 export interface AboutData {
   software: SoftwareGroup[];
-  technical: string[];
-  soft: string[];
-  tags: string[];
+  technical: Txt[];
+  soft: Txt[];
+  tags: Txt[];
   polaroids: Polaroid[];
   log: LogEntry[];
-  achievements: { big: string; text: string }[];
+  achievements: { big: string; text: Txt }[];
   channels: Channel[];
 }
 
@@ -57,20 +58,20 @@ const DEMO: AboutData = {
   /* agrupados por nivel: 80 o más es dominio */
   software: [
     {
-      name: 'Dominio',
+      name: { es: 'Dominio', en: 'Proficient' },
       items: [
         { code: 'Ae', name: 'After Effects', level: 100 },
         { code: 'Ai', name: 'Illustrator', level: 100 },
         { code: 'Ps', name: 'Photoshop', level: 100 },
         { code: 'Bl', name: 'Blender', level: 90 },
-        { code: 'IA', name: 'IA generativa', level: 90 },
+        { code: { es: 'IA', en: 'AI' }, name: { es: 'IA generativa', en: 'Generative AI' }, level: 90 },
         { code: 'Pr', name: 'Premiere Pro', level: 85 },
-        { code: 'Wb', name: 'Diseño web', level: 85 },
+        { code: 'Wb', name: { es: 'Diseño web', en: 'Web design' }, level: 85 },
         { code: 'Pt', name: 'Substance Painter', level: 80 },
       ],
     },
     {
-      name: 'En aprendizaje',
+      name: { es: 'En aprendizaje', en: 'Learning' },
       items: [
         { code: 'Dv', name: 'DaVinci Resolve', level: 60 },
         { code: 'Un', name: 'Unity', level: 40 },
@@ -79,7 +80,7 @@ const DEMO: AboutData = {
       ],
     },
     {
-      name: 'Lo próximo',
+      name: { es: 'Lo próximo', en: 'Up next' },
       next: true,
       items: [
         { code: 'UE', name: 'Unreal Engine 5', level: 0 },
@@ -87,58 +88,80 @@ const DEMO: AboutData = {
       ],
     },
   ],
-  technical: ['Motion graphics 2D', 'Modelado y escultura 3D', 'Dirección de arte con IA', 'Edición y diseño sonoro'],
-  soft: ['Comunicador visual claro', 'Autodidacta y curioso', 'Proyectos de punta a punta', 'Cómodo en equipo y con clientes'],
+  technical: [
+    { es: 'Motion graphics 2D', en: '2D motion graphics' },
+    { es: 'Modelado y escultura 3D', en: '3D modeling and sculpting' },
+    { es: 'Dirección de arte con IA', en: 'AI art direction' },
+    { es: 'Edición y diseño sonoro', en: 'Editing and sound design' },
+  ],
+  soft: [
+    { es: 'Comunicador visual claro', en: 'Clear visual communicator' },
+    { es: 'Autodidacta y curioso', en: 'Self-taught and curious' },
+    { es: 'Proyectos de punta a punta', en: 'End-to-end projects' },
+    { es: 'Cómodo en equipo y con clientes', en: 'At ease with teams and clients' },
+  ],
   /* intereses y hobbies, entre corchetes */
   tags: [
-    'Animación 2.5D',
+    { es: 'Animación 2.5D', en: '2.5D animation' },
     'Hand painted',
-    'Arte de videojuegos',
-    '3D estilizado',
+    { es: 'Arte de videojuegos', en: 'Video game art' },
+    { es: '3D estilizado', en: 'Stylized 3D' },
     'Arcane',
     'Fortiche',
     'League of Legends',
-    'Videojuegos',
-    'Vóley',
+    { es: 'Videojuegos', en: 'Video games' },
+    { es: 'Vóley', en: 'Volleyball' },
     'CrossFit',
-    'Física',
-    'Computadoras y máquinas',
+    { es: 'Física', en: 'Physics' },
+    { es: 'Computadoras y máquinas', en: 'Computers and machines' },
   ],
   polaroids: [
-    { src: '/works/thumbs/yt/UxOEqviCo44-0.webp', caption: 'Naldo · VFX', alt: 'Fotograma de «Sedes de tu pasión» para Naldo: una familia con camisetas rojas festeja un gol en el sillón' },
-    { src: '/works/thumbs/yt/UTt8S3hNtB4-2.webp', caption: 'Footy · animación', alt: 'Fotograma del spot 2024 de Footy' },
-    { src: '/works/thumbs/yt/-SEsXhdf4zc-0.webp', caption: 'Da Vinci · posproducción', alt: 'Fotograma de un trabajo de posproducción de la Escuela Da Vinci: una máscara de teatro armada con recortes y el título «The Slave Circus»' },
+    { src: '/works/thumbs/yt/UxOEqviCo44-0.webp', caption: 'Naldo · VFX', alt: { es: 'Fotograma de «Sedes de tu pasión» para Naldo: una familia con camisetas rojas festeja un gol en el sillón', en: 'Still from “Sedes de tu pasión” for Naldo: a family in red jerseys celebrates a goal on the couch' } },
+    { src: '/works/thumbs/yt/UTt8S3hNtB4-2.webp', caption: { es: 'Footy · animación', en: 'Footy · animation' }, alt: { es: 'Fotograma del spot 2024 de Footy', en: 'Still from the 2024 Footy spot' } },
+    { src: '/works/thumbs/yt/-SEsXhdf4zc-0.webp', caption: { es: 'Da Vinci · posproducción', en: 'Da Vinci · postproduction' }, alt: { es: 'Fotograma de un trabajo de posproducción de la Escuela Da Vinci: una máscara de teatro armada con recortes y el título «The Slave Circus»', en: 'Still from a postproduction assignment at Escuela Da Vinci: a theater mask made of cutouts and the title “The Slave Circus”' } },
   ],
   log: [
     {
-      when: '2025 — hoy',
+      when: { es: '2025 — hoy', en: '2025 — present' },
       title: 'XamWell',
-      role: 'Cofundador · 3D & 2D artist',
-      text: 'Modelado y escultura 3D (Blender, ZBrush) de piezas impresas; dirección de arte, identidad y desarrollo comercial del estudio.',
+      role: { es: 'Cofundador · 3D & 2D artist', en: 'Co-founder · 3D & 2D artist' },
+      text: {
+        es: 'Modelado y escultura 3D (Blender, ZBrush) de piezas impresas; dirección de arte, identidad y desarrollo comercial del estudio.',
+        en: '3D modeling and sculpting (Blender, ZBrush) of printed pieces; art direction, brand identity and business development for the studio.',
+      },
     },
     {
       when: '2023 — 2025',
       title: 'South',
-      role: 'Animador · investigador y operador de IA',
-      text: 'Flujos de nodos en ComfyUI y dirección de arte con IA (Kling, Seedance 2.0, Nano Banana Pro); motion 2D para Salta Cautiva, Banco Chat y Naldo Sedes.',
+      role: { es: 'Animador · investigador y operador de IA', en: 'Animator · AI researcher and operator' },
+      text: {
+        es: 'Flujos de nodos en ComfyUI y dirección de arte con IA (Kling, Seedance 2.0, Nano Banana Pro); motion 2D para Salta Cautiva, Banco Chat y Naldo Sedes.',
+        en: 'Node workflows in ComfyUI and AI art direction (Kling, Seedance 2.0, Nano Banana Pro); 2D motion for Salta Cautiva, Banco Chat and Naldo Sedes.',
+      },
     },
     {
-      when: '3 años',
+      when: { es: '3 años', en: '3 years' },
       title: 'Freelance',
-      role: 'Motion grapher y editor de video',
-      text: 'Motion graphics, edición y diseño sonoro para General Motors, Johnnie Walker, Diageo, Guinness y Contagram, entre otras.',
+      role: { es: 'Motion grapher y editor de video', en: 'Motion designer and video editor' },
+      text: {
+        es: 'Motion graphics, edición y diseño sonoro para General Motors, Johnnie Walker, Diageo, Guinness y Contagram, entre otras.',
+        en: 'Motion graphics, editing and sound design for General Motors, Johnnie Walker, Diageo, Guinness and Contagram, among others.',
+      },
     },
     {
-      when: '2022 — 2025',
+      when: '2022 — 2026',
       title: 'Escuela Da Vinci',
-      role: 'Diseño Multimedial',
-      text: 'Cursada completa, tesis en desarrollo. Antes, la certificación en Diseño Digital y Producción Audiovisual (2022 — 2023).',
+      role: { es: 'Diseño Multimedial', en: 'Multimedia Design' },
+      text: {
+        es: 'Me recibí en agosto de 2026 con 9,45 de promedio (título en trámite). Antes, la certificación en Diseño Digital y Producción Audiovisual (2022 — 2023).',
+        en: 'Graduated in August 2026 with a 9.45/10 average (official degree in process). Before that, the certificate in Digital Design and Audiovisual Production (2022 — 2023).',
+      },
     },
   ],
   achievements: [
-    { big: '2022', text: 'Gané la categoría Scaled de CrossFit en el box Orkos.' },
-    { big: '2025', text: 'Cofundé XamWell, un estudio de impresión 3D.' },
-    { big: '30', text: 'marcas en el portfolio, de Diageo a General Motors.' },
+    { big: '2022', text: { es: 'Gané la categoría Scaled de CrossFit en el box Orkos.', en: 'Won the CrossFit Scaled category at the Orkos box.' } },
+    { big: '2025', text: { es: 'Cofundé XamWell, un estudio de impresión 3D.', en: 'Co-founded XamWell, a 3D printing studio.' } },
+    { big: '30', text: { es: 'marcas en el portfolio, de Diageo a General Motors.', en: 'brands in the portfolio, from Diageo to General Motors.' } },
   ],
   channels: [
     { label: 'Email', href: 'mailto:tomy.wopell@gmail.com', detail: 'tomy.wopell@gmail.com', external: false },

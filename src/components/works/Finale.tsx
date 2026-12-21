@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CONTACT_EMAIL as EMAIL, WORKS, type Work } from '../../data/display-works';
 import { useSmoothScrollY } from '../../lib/scrollSpring';
 import { whenScrollRests } from '../../lib/scrollRest';
+import { useT } from '../../lib/idioma';
+import { workText } from '../../data/works-en';
 import { createFinaleGL, type FinaleGL } from './finaleGL';
 import './display.css';
 
@@ -88,6 +90,7 @@ const SocialCard: React.FC<{ c: Channel }> = ({ c }) => (
 );
 
 export const Finale: React.FC = () => {
+  const t = useT();
   const rootRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<FinaleGL | null>(null);
@@ -299,6 +302,7 @@ export const Finale: React.FC = () => {
   };
 
   const clip = CLIPS[now];
+  const onScreen = clip && workText(clip, t);
 
   return (
     <section ref={rootRef} className={`finale${reduced ? ' finale--still is-full' : ''}`} aria-labelledby="finale-title">
@@ -320,7 +324,7 @@ export const Finale: React.FC = () => {
           <div className="finale__panel">
             <p className="finale__kicker">
               <span className="finale__dot" aria-hidden="true" />
-              Mis redes &amp; contacto directo
+              {t('Mis redes & contacto directo', 'My socials & direct contact')}
             </p>
             <h2 id="finale-title" className="finale__title">
               Let’s work together
@@ -343,7 +347,7 @@ export const Finale: React.FC = () => {
                     </span>
                   </span>
                 </a>
-                <button type="button" className="card__copy" onClick={copyMail} aria-label="Copiar el mail">
+                <button type="button" className="card__copy" onClick={copyMail} aria-label={t('Copiar el mail', 'Copy the email')}>
                   <Copy />
                   <Check />
                 </button>
@@ -352,16 +356,16 @@ export const Finale: React.FC = () => {
               <SocialCard c={SOCIAL[3]} />
             </ul>
             <p className="sr-only" aria-live="polite">
-              {copied ? 'Mail copiado' : ''}
+              {copied ? t('Mail copiado', 'Email copied') : ''}
             </p>
           </div>
         </div>
 
-        {clip && (
+        {onScreen && (
           <p className="finale__now">
-            <span>En pantalla&nbsp;·</span>
+            <span>{t('En pantalla', 'On screen')}&nbsp;·</span>
             <span key={now} className="finale__clip">
-              {[clip.client, clip.title].filter(Boolean).join(' — ')}
+              {[onScreen.client, onScreen.title].filter(Boolean).join(' — ')}
             </span>
           </p>
         )}

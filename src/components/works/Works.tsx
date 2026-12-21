@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useMemo } from 'react';
 import { HeroHeader } from './HeroHeader';
 import { ProjectModal } from './ProjectModal';
 import { FolderErrorBoundary } from '../FolderErrorBoundary';
@@ -9,6 +9,7 @@ import { Finale } from './Finale';
 import { Footer } from './Footer';
 import { ProjectItem, workToProject } from '../../data/projects';
 import type { Work } from '../../data/display-works';
+import { useT } from '../../lib/idioma';
 import './works-sections.css';
 
 export type { ProjectItem };
@@ -20,8 +21,9 @@ export type { ProjectItem };
  * con los 30 clientes y firma) → placa de contacto, que entra por transición.
  */
 export default function Works() {
-  const [selectedProject, setSelectedProject] = React.useState<ProjectItem | null>(null);
-  const openWork = useCallback((w: Work) => setSelectedProject(workToProject(w)), []);
+  const t = useT();
+  const [selected, setSelected] = React.useState<Work | null>(null);
+  const project = useMemo(() => (selected ? workToProject(selected, t) : null), [selected, t]);
 
   return (
     <main id="works" className="w-full bg-transparent text-zinc-950 overflow-visible relative">
@@ -38,7 +40,7 @@ export default function Works() {
 
       {/* 3. Trabajos */}
       <FolderErrorBoundary>
-        <WorksHub onOpenWork={openWork} />
+        <WorksHub onOpenWork={setSelected} />
       </FolderErrorBoundary>
 
       {/* 4. Footer: la tira con los 30 clientes y la firma */}
@@ -48,7 +50,7 @@ export default function Works() {
       <Finale />
 
       {/* Ficha de cada pieza */}
-      <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
+      <ProjectModal project={project} onClose={() => setSelected(null)} />
     </main>
   );
 }

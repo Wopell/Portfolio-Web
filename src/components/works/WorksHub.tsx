@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { byKeyboard } from '../../lib/inputMode';
 import { useNewWorks } from '../../lib/nuevos';
 import { FILTERS, FILTER_EVENT, FilterId, WORKS, Work, inFilter, thumbOf } from '../../data/display-works';
+import { workText } from '../../data/works-en';
+import { useT } from '../../lib/idioma';
 import { Frames } from './Frames';
 import './hub.css';
 
@@ -54,10 +56,6 @@ const GROUPS = ['origin', 'craft'] as const;
 const STAGGER = [0, 40, 70, 100];
 const ENTER_MS = 300; // lo que tarda en entrar la galería entera (100 + 200)
 
-/* datos incompletos: nunca un título vacío ni separadores huérfanos */
-const titleOf = (w: Work) => w.title.trim() || 'Sin título';
-const nameOf = (w: Work) => [w.client.trim(), titleOf(w)].filter(Boolean).join(' — ');
-
 const hideBroken = (e: React.SyntheticEvent<HTMLElement>) => {
   e.currentTarget.style.visibility = 'hidden';
 };
@@ -88,10 +86,14 @@ function distribute(items: Work[], cols: number) {
 }
 
 const Card: React.FC<{ work: Work; n: number; onOpen: (w: Work) => void }> = ({ work, n, onOpen }) => {
+  const t = useT();
+  const { title, client } = workText(work, t);
+  // datos incompletos: nunca un título vacío ni separadores huérfanos
+  const name = [client, title].filter(Boolean).join(' — ');
   const thumbs = useMemo(() => work.frames.map(thumbOf), [work.frames]);
   return (
     <li style={{ '--d': `${STAGGER[Math.min(n, STAGGER.length - 1)]}ms` } as React.CSSProperties}>
-      <button type="button" className="hub-card" aria-label={`${nameOf(work)}. Ver proyecto`} onClick={() => onOpen(work)}>
+      <button type="button" className="hub-card" aria-label={`${name}. ${t('Ver proyecto', 'View project')}`} onClick={() => onOpen(work)}>
         <span className="hub-card__media" style={{ aspectRatio: work.ratio }}>
           <img
             src={thumbOf(work.image)}
@@ -104,8 +106,8 @@ const Card: React.FC<{ work: Work; n: number; onOpen: (w: Work) => void }> = ({ 
           />
           <Frames frames={thumbs} offset={n} />
         </span>
-        {work.client.trim() && <span className="hub-card__client">{work.client}</span>}
-        <span className="hub-card__title">{titleOf(work)}</span>
+        {client && <span className="hub-card__client">{client}</span>}
+        <span className="hub-card__title">{title}</span>
       </button>
     </li>
   );
@@ -116,6 +118,7 @@ interface WorksHubProps {
 }
 
 export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
+  const t = useT();
   const chipRefs = useRef(new Map<FilterId, HTMLButtonElement>());
   const [filter, setFilter] = useState<FilterId>('all');
   const filterRef = useRef<FilterId>('all');
@@ -155,24 +158,26 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
     return () => window.removeEventListener(FILTER_EVENT, onFilter);
   }, [applyFilter]);
 
-  const filterLabel = FILTERS.find((f) => f.id === filter)?.label ?? '';
+  const filterLabel = t(FILTERS.find((f) => f.id === filter)?.label ?? '');
 
   return (
     <section id="selected-projects" data-section="works" aria-labelledby="works-title" className="hub">
       <div className="hub__inner">
         <h2 id="works-title" className="sr-only">
-          Trabajos
+          {t('Trabajos', 'Works')}
         </h2>
 
         {all.length === 0 ? (
           // sin piezas publicadas: un aviso (antes la página se caía)
           <div className="hub__empty">
-            <p className="hub__title">Pronto, trabajos nuevos.</p>
-            <p className="hub__specs">Mientras tanto, escribime: el contacto está al final.</p>
+            <p className="hub__title">{t('Pronto, trabajos nuevos.', 'New work, coming soon.')}</p>
+            <p className="hub__specs">
+              {t('Mientras tanto, escribime: el contacto está al final.', 'Meanwhile, write to me: my contact is at the end.')}
+            </p>
           </div>
         ) : (
           <>
-            <div className="hub__filters" role="group" aria-label="Filtrar trabajos">
+            <div className="hub__filters" role="group" aria-label={t('Filtrar trabajos', 'Filter works')}>
               {GROUPS.map((group) => (
                 <div key={group} className={`hub__chips hub__chips--${group}`}>
                   {FILTERS.filter((f) => f.group === group).map((f) => (
@@ -187,7 +192,7 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
                       aria-pressed={filter === f.id}
                       onClick={() => applyFilter(f.id)}
                     >
-                      {f.label}
+                      {t(f.label)}
                     </button>
                   ))}
                 </div>
@@ -196,9 +201,9 @@ export const WorksHub: React.FC<WorksHubProps> = ({ onOpenWork }) => {
 
             {visible.length === 0 ? (
               <div className="hub__none">
-                <p>Todavía no hay piezas de {filterLabel}.</p>
+                <p>{t(`Todavía no hay piezas de ${filterLabel}.`, `No ${filterLabel} pieces yet.`)}</p>
                 <button type="button" className="arch-btn" onClick={() => applyFilter('all')}>
-                  Ver todo
+                  {t('Ver todo', 'View all')}
                 </button>
               </div>
             ) : (

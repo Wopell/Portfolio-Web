@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { asset } from '../../lib/asset';
 import { gsap } from '../../lib/gsap';
+import { useT } from '../../lib/idioma';
 import './display.css';
 
 /**
@@ -54,8 +55,10 @@ const widthFactor = (aspect: number, coverage: number) => {
 
 /* una pasada de la tira; se repite una vez para que el giro no tenga costura
    (la copia no la leen los lectores de pantalla) */
-const Track: React.FC<{ copy?: boolean; near: boolean }> = ({ copy, near }) => (
-  <ul className="logos__track" aria-hidden={copy || undefined} aria-label={copy ? undefined : 'Clientes'}>
+const Track: React.FC<{ copy?: boolean; near: boolean }> = ({ copy, near }) => {
+  const t = useT();
+  return (
+  <ul className="logos__track" aria-hidden={copy || undefined} aria-label={copy ? undefined : t('Clientes', 'Clients')}>
     {CLIENTS.map((c) => (
       <li key={c.file} className="logos__item">
         <img
@@ -69,7 +72,8 @@ const Track: React.FC<{ copy?: boolean; near: boolean }> = ({ copy, near }) => (
       </li>
     ))}
   </ul>
-);
+  );
+};
 
 /* los logos que todavía no pasaron por la tira no cuentan como visibles para la
    carga diferida: cuando la tira se acerca a la pantalla, se cargan todos juntos

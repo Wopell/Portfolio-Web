@@ -3,6 +3,7 @@ import * as topojson from 'topojson-client';
 import { geoEquirectangular, geoPath } from 'd3-geo';
 import landTopology from 'world-atlas/land-110m.json';
 import { PLANET_TAGS, PLANET_DECOR, type DecorShape } from '../data/planet-tags';
+import { useT, type Txt } from '../lib/idioma';
 import { FILTERS, FILTER_EVENT } from '../data/display-works';
 import { byKeyboard } from '../lib/inputMode';
 import { gsap, EASE, ScrollTrigger } from '../lib/gsap';
@@ -196,7 +197,7 @@ const DecorGlyph: React.FC<{ shape: DecorShape }> = ({ shape }) => {
 };
 
 /* nombre del filtro que abre cada etiqueta */
-const FILTER_NAME: Record<string, string> = Object.fromEntries(FILTERS.map((f) => [f.planet, f.label]));
+const FILTER_NAME: Record<string, Txt> = Object.fromEntries(FILTERS.map((f) => [f.planet, f.label]));
 
 export function projectOrbit(
   orbit: OrbitItem,
@@ -463,6 +464,7 @@ const getEffectiveDpr = (isMobile: boolean): number => {
 };
 
 export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function PlanetHero({ onOrbitFrame, under, over, flat = false }, ref) {
+  const t = useT();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const debugCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -2492,7 +2494,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
     <div
       ref={containerRef}
       role="region"
-      aria-label="Presentación interactiva del portafolio"
+      aria-label={t('Presentación interactiva del portafolio', 'Interactive portfolio presentation')}
       data-planet-canvas-wrap="true"
       tabIndex={0}
       onKeyDown={handleContainerKeyDown}
@@ -2539,7 +2541,8 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
         const isHovered = hoveredTag === idx;
         // reduced-motion: el hover solo pinta la plaquita; nada crece
         const reduceHover = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const name = tag.name ?? tag.label;
+        const label = t(tag.label);
+        const name = tag.name ? t(tag.name) : label;
 
         return (
           <a
@@ -2549,8 +2552,12 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
             }}
             data-tag={tag.shape}
             href="#selected-projects"
-            aria-label={tag.filter === '000' ? `${tag.label}: ver todos los trabajos` : `${tag.label}: ver trabajos de ${FILTER_NAME[tag.filter]}`}
-            title={name === tag.label ? undefined : name}
+            aria-label={
+              tag.filter === '000'
+                ? t(`${label}: ver todos los trabajos`, `${label}: view all works`)
+                : t(`${label}: ver trabajos de ${t(FILTER_NAME[tag.filter])}`, `${label}: view ${t(FILTER_NAME[tag.filter])} works`)
+            }
+            title={name === label ? undefined : name}
             // hover solo con mouse: en touch el tap dejaba la etiqueta agrandada (el tap
             // igual filtra y baja a la grilla)
             onPointerEnter={(e) => e.pointerType === 'mouse' && handleTagEnter(idx)}
@@ -2638,7 +2645,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
                   isHovered ? 'bg-[#2f6f6b]' : 'bg-[#191510]'
                 }`}
               >
-                {tag.label}
+                {label}
               </span>
             </span>
           </a>
@@ -2649,7 +2656,7 @@ export const PlanetHero = forwardRef<PlanetHeroHandle, PlanetHeroProps>(function
       <canvas
         ref={canvasRef}
         role="img"
-        aria-label="Planeta Tierra interactivo hecho de puntos de semitono"
+        aria-label={t('Planeta Tierra interactivo hecho de puntos de semitono', 'Interactive planet Earth made of halftone dots')}
         className="block mx-auto pointer-events-none drop-shadow-sm relative"
         style={{ zIndex: 'var(--z-planet, 10)' }}
       />

@@ -10,6 +10,7 @@
  */
 
 import { asset } from '../lib/asset';
+import type { Txt } from '../lib/idioma';
 import { readDataMode, worksFor, WORST_EMAIL } from './worst-case';
 import { WEBS } from './webs';
 import YOUTUBE from './youtube-works.json';
@@ -69,16 +70,16 @@ export const CONTACT_EMAIL = DEV_MODE === 'worst' ? WORST_EMAIL : 'tomy.wopell@g
  * es el número con el que las etiquetas del planeta (planet-tags.ts) piden ese filtro.
  */
 export const FILTERS = [
-  { id: 'all', label: 'Todo', planet: '000', group: 'origin' },
-  { id: 'trabajo', label: 'Trabajo', planet: '', group: 'origin' },
-  { id: 'universidad', label: 'Universidad', planet: '', group: 'origin' },
-  { id: 'category-web', label: 'Webs', planet: '', group: 'origin' },
-  { id: 'category-animation', label: 'Animación', planet: '001', group: 'craft' },
+  { id: 'all', label: { es: 'Todo', en: 'All' }, planet: '000', group: 'origin' },
+  { id: 'trabajo', label: { es: 'Trabajo', en: 'Work' }, planet: '', group: 'origin' },
+  { id: 'universidad', label: { es: 'Universidad', en: 'University' }, planet: '', group: 'origin' },
+  { id: 'category-web', label: { es: 'Webs', en: 'Websites' }, planet: '', group: 'origin' },
+  { id: 'category-animation', label: { es: 'Animación', en: 'Animation' }, planet: '001', group: 'craft' },
   { id: 'category-post-production', label: 'Post', planet: '004', group: 'craft' },
   { id: 'category-3d-art', label: '3D', planet: '002', group: 'craft' },
-  { id: 'category-design', label: 'Diseño', planet: '005', group: 'craft' },
-  { id: 'category-ia', label: 'IA', planet: '003', group: 'craft' },
-] as const;
+  { id: 'category-design', label: { es: 'Diseño', en: 'Design' }, planet: '005', group: 'craft' },
+  { id: 'category-ia', label: { es: 'IA', en: 'AI' }, planet: '003', group: 'craft' },
+] as const satisfies readonly { id: string; label: Txt; planet: string; group: 'origin' | 'craft' }[];
 
 export type FilterId = (typeof FILTERS)[number]['id'];
 

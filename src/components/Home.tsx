@@ -7,6 +7,7 @@ import { useProgressiveMagneticScroll } from "../hooks/useProgressiveMagneticScr
 
 import { useWorksState } from "../context/WorksStateContext";
 import { SCROLL_SPRING } from "../lib/scrollSpring";
+import { useT } from "../lib/idioma";
 
 /** progreso en el que la pantalla ya es blanco puro y se pasa a /works */
 const NAVIGATE_AT = 0.985;
@@ -17,6 +18,7 @@ interface HomeProps {
 
 export default function Home({ activeTab = "works" }: HomeProps) {
   const navigate = useNavigate();
+  const t = useT();
   const { setIsWorksActive } = useWorksState();
   const isAbout = activeTab === "about";
 
@@ -171,9 +173,9 @@ export default function Home({ activeTab = "works" }: HomeProps) {
               <p className="text-base font-semibold leading-snug">Tomy Powell</p>
               {/* las mismas palabras que los filtros de /works */}
               {/* con el teléfono acostado el recorte mide ~80 px: quedan el título y el nombre */}
-              <p className="text-sm font-medium leading-snug text-zinc-700 [@media(max-height:480px)]:hidden">Animación · 3D · IA · Postproducción</p>
+              <p className="text-sm font-medium leading-snug text-zinc-700 [@media(max-height:480px)]:hidden">{t("Animación · 3D · IA · Postproducción", "Animation · 3D · AI · Postproduction")}</p>
               <p className="mt-3 text-[0.875rem] font-semibold uppercase tracking-[0.08em] text-zinc-600 [@media(max-height:480px)]:hidden" aria-hidden="true">
-                Deslizá ↓
+                {t("Deslizá ↓", "Scroll ↓")}
               </p>
             </div>
           </div>

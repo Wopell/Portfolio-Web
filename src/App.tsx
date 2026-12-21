@@ -3,6 +3,7 @@ import { Suspense, useEffect, useLayoutEffect } from 'react';
 import { MotionConfig } from 'motion/react';
 import Navbar from './components/Navbar';
 import CvButton from './components/CvButton';
+import LangButton from './components/LangButton';
 import Home from './components/Home';
 import NotFound from './components/NotFound';
 import { WorksStateProvider } from './context/WorksStateContext';
@@ -32,6 +33,7 @@ export default function App() {
         <div className="selection:bg-white selection:text-black min-h-screen">
           <ScrollToTop />
           <Navbar />
+          <LangButton />
           <CvButton />
           {/* al navegar, la página anterior queda a la vista hasta que la nueva está lista;
               entrando directo a /works se ve el papel liso */}

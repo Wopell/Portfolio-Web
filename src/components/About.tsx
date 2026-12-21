@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, type CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { ABOUT, type SoftwareItem } from '../data/about';
 import { asset } from '../lib/asset';
+import { useT } from '../lib/idioma';
 import { Frames } from './works/Frames';
 import './about.css';
 
@@ -54,14 +55,15 @@ function useReveal() {
 }
 
 function Slot({ item, index, next }: { item: Item; index: number; next?: boolean }) {
+  const t = useT();
   const on = Math.round(item.level / (100 / SEGMENTS));
   return (
     <li className={`ab__slot${next ? ' is-next' : ''}`} style={{ '--i': index } as CSSProperties}>
       <span className="ab__slot-code" aria-hidden="true">
-        {item.code}
+        {t(item.code)}
       </span>
       <span className="ab__slot-lv">{next ? '' : item.level}</span>
-      <span className="ab__slot-name">{item.name}</span>
+      <span className="ab__slot-name">{t(item.name)}</span>
       <span className="ab__slot-bar" aria-hidden="true">
         {Array.from({ length: SEGMENTS }, (_, k) => (
           <i key={k} className={k < on ? 'is-on' : undefined} style={{ '--k': k } as CSSProperties} />
@@ -75,24 +77,29 @@ function Slot({ item, index, next }: { item: Item; index: number; next?: boolean
 const ARCANE = [1, 2].map((i) => asset(`/works/yt/PCSUEZ2ZALM-${i}.webp`));
 
 function ArcaneScenes() {
+  const t = useT();
   return (
     <figure className="ab__loop">
       <div className="ab__loop-media">
         <img
           src={asset('/works/yt/PCSUEZ2ZALM-0.webp')}
-          alt="Escenas del proyecto personal Arcane: un callejón en luz roja, un espejo y una ciudad de noche bajo la luna"
+          alt={t(
+            'Escenas del proyecto personal Arcane: un callejón en luz roja, un espejo y una ciudad de noche bajo la luna',
+            'Scenes from the personal Arcane project: an alley in red light, a mirror and a city at night under the moon'
+          )}
           loading="lazy"
           decoding="async"
         />
         <Frames frames={ARCANE} />
       </div>
-      <figcaption>[ Arcane · proyecto personal, Escuela Da Vinci ]</figcaption>
+      <figcaption>{t('[ Arcane · proyecto personal, Escuela Da Vinci ]', '[ Arcane · personal project, Escuela Da Vinci ]')}</figcaption>
     </figure>
   );
 }
 
 export default function About() {
   const ref = useReveal();
+  const t = useT();
   return (
     <section id="about" className="ab" aria-labelledby="about-title" ref={ref}>
       {/* ── 1. portada ── */}
@@ -102,21 +109,24 @@ export default function About() {
             src={asset('/about/portada.webp')}
             width={1024}
             height={1024}
-            alt="Tomy Powell en blanco y negro, sentado con la laptop frente a una persiana metálica, con un círculo amarillo detrás de la cabeza y la frase «This is me right now»"
+            alt={t(
+              'Tomy Powell en blanco y negro, sentado con la laptop frente a una persiana metálica, con un círculo amarillo detrás de la cabeza y la frase «This is me right now»',
+              'Tomy Powell in black and white, sitting with a laptop in front of a metal shutter, with a yellow circle behind the head and the words “This is me right now”'
+            )}
             decoding="async"
           />
         </figure>
         <div className="ab__cover-text">
           <div className="ab__meta">
             <p>
-              Artista multimedial
+              {t('Artista multimedial', 'Multimedia artist')}
               <br />
-              Motion · 3D · IA · Post
+              {t('Motion · 3D · IA · Post', 'Motion · 3D · AI · Post')}
             </p>
             <p>
               Buenos Aires, AR
               <br />
-              34.60° S · 58.38° O
+              {t('34.60° S · 58.38° O', '34.60° S · 58.38° W')}
             </p>
           </div>
           <h2 id="about-title" className="ab__title">
@@ -124,11 +134,12 @@ export default function About() {
             <span>Powell</span>
           </h2>
           <div className="ab__intro">
-            <p className="ab__tag">[ Sobre mí ]</p>
+            <p className="ab__tag">{t('[ Sobre mí ]', '[ About me ]')}</p>
             <p className="ab__intro-text">
-              Diseñador multimedial y motion grapher con 3 años de experiencia para agencias y marcas globales. Me
-              especializo en motion graphics 2D, modelado y escultura 3D, y dirección de arte con flujos de IA.
-              Curioso, autodidacta y cómodo llevando proyectos de punta a punta.
+              {t(
+                'Diseñador multimedial y motion grapher con 3 años de experiencia para agencias y marcas globales. Me especializo en motion graphics 2D, modelado y escultura 3D, y dirección de arte con flujos de IA. Curioso, autodidacta y cómodo llevando proyectos de punta a punta.',
+                'Multimedia and motion designer with 3 years of experience working for agencies and global brands. I specialize in 2D motion graphics, 3D modeling and sculpting, and art direction with AI workflows. Curious, self-taught and at ease running projects end to end.'
+              )}
             </p>
           </div>
         </div>
@@ -141,26 +152,26 @@ export default function About() {
           <h3 id="ab-char" className="ab__char-name">
             Wopell
           </h3>
-          <p className="ab__char-class">Artista multimedial · cofundador de XamWell</p>
-          <p className="ab__char-quote">«Me mueven la belleza, la física y la curiosidad.»</p>
+          <p className="ab__char-class">{t('Artista multimedial · cofundador de XamWell', 'Multimedia artist · co-founder of XamWell')}</p>
+          <p className="ab__char-quote">{t('«Me mueven la belleza, la física y la curiosidad.»', '“I’m driven by beauty, physics and curiosity.”')}</p>
           {(TECHNICAL.length > 0 || SOFT.length > 0) && (
             <div className="ab__abilities">
               {TECHNICAL.length > 0 && (
                 <div>
-                  <p className="ab__sub">Habilidades técnicas</p>
+                  <p className="ab__sub">{t('Habilidades técnicas', 'Technical skills')}</p>
                   <ul>
                     {TECHNICAL.map((s) => (
-                      <li key={s}>{s}</li>
+                      <li key={t(s)}>{t(s)}</li>
                     ))}
                   </ul>
                 </div>
               )}
               {SOFT.length > 0 && (
                 <div>
-                  <p className="ab__sub">Habilidades blandas</p>
+                  <p className="ab__sub">{t('Habilidades blandas', 'Soft skills')}</p>
                   <ul>
                     {SOFT.map((s) => (
-                      <li key={s}>{s}</li>
+                      <li key={t(s)}>{t(s)}</li>
                     ))}
                   </ul>
                 </div>
@@ -175,7 +186,10 @@ export default function About() {
             src={asset('/about/personaje.webp')}
             width={749}
             height={1400}
-            alt="Wopell, el personaje dibujado de Tomy: anteojos dorados, remera gris, mochila y pantalón negro"
+            alt={t(
+              'Wopell, el personaje dibujado de Tomy: anteojos dorados, remera gris, mochila y pantalón negro',
+              'Wopell, Tomy’s drawn character: golden glasses, gray T-shirt, backpack and black pants'
+            )}
             loading="lazy"
             decoding="async"
           />
@@ -184,19 +198,19 @@ export default function About() {
         {SOFTWARE_GROUPS.length > 0 && (
         <div className="ab__inv" data-fill>
           <p className="ab__tag">[ Software ]</p>
-          {SOFTWARE_GROUPS.map((g) => (
-            <div key={g.name} className="ab__inv-group">
-              <p className="ab__sub">{g.name}</p>
+          {SOFTWARE_GROUPS.map((g, n) => (
+            <div key={n} className="ab__inv-group">
+              <p className="ab__sub">{t(g.name)}</p>
               <ul className="ab__slots">
                 {g.items.map((it, i) => (
-                  <Fragment key={it.name}>
+                  <Fragment key={i}>
                     <Slot item={it} index={i} next={g.next} />
                   </Fragment>
                 ))}
               </ul>
             </div>
           ))}
-          <p className="ab__note">Niveles de 0 a 100, según mi propia evaluación.</p>
+          <p className="ab__note">{t('Niveles de 0 a 100, según mi propia evaluación.', 'Levels from 0 to 100, by my own assessment.')}</p>
         </div>
         )}
       </section>
@@ -218,32 +232,32 @@ export default function About() {
                     src={asset(p.src)}
                     width={960}
                     height={540}
-                    alt={p.alt}
+                    alt={t(p.alt)}
                     loading="lazy"
                     decoding="async"
                     onError={(e) => e.currentTarget.parentElement?.classList.add('is-missing')}
                   />
                 </span>
                 {/* hasta dos líneas: las polaroids se enciman; el texto completo queda en el title */}
-                <figcaption title={p.caption}>
-                  <span>{`[ ${p.caption} ]`}</span>
+                <figcaption title={t(p.caption)}>
+                  <span>{`[ ${t(p.caption)} ]`}</span>
                 </figcaption>
               </figure>
             ))}
           </div>
         )}
         <div className="ab__hist-body">
-          <p className="ab__tag">[ Experiencia ]</p>
+          <p className="ab__tag">{t('[ Experiencia ]', '[ Experience ]')}</p>
           <h3 id="ab-hist" className="ab__h">
-            Dónde estuve
+            {t('Dónde estuve', 'Where I’ve been')}
           </h3>
           <ol className="ab__log">
             {LOG.map((e) => (
-              <li key={`${e.when}-${e.title}`} className="ab__log-item" data-reveal>
-                {e.when && <p className="ab__log-when">{e.when}</p>}
+              <li key={e.title} className="ab__log-item" data-reveal>
+                {e.when && <p className="ab__log-when">{t(e.when)}</p>}
                 <p className="ab__log-title">{e.title}</p>
-                {e.role && <p className="ab__log-role">{e.role}</p>}
-                {e.text && <p className="ab__log-text">{e.text}</p>}
+                {e.role && <p className="ab__log-role">{t(e.role)}</p>}
+                {e.text && <p className="ab__log-text">{t(e.text)}</p>}
               </li>
             ))}
           </ol>
@@ -254,17 +268,19 @@ export default function About() {
       {/* ── 4. intereses (banda marrón) ── */}
       <section className="ab__quest" aria-labelledby="ab-quest">
         <div className="ab__quest-copy">
-          <p className="ab__tag">[ Intereses ]</p>
+          <p className="ab__tag">{t('[ Intereses ]', '[ Interests ]')}</p>
           <h3 id="ab-quest" className="ab__quest-text" data-reveal>
-            Mi meta: trabajar algún día en estudios como Fortiche, llevando el motion estilizado y la pintura a mano al
-            digital.
+            {t(
+              'Mi meta: trabajar algún día en estudios como Fortiche, llevando el motion estilizado y la pintura a mano al digital.',
+              'My goal: to work one day at studios like Fortiche, bringing stylized motion and hand painting to digital.'
+            )}
           </h3>
         </div>
         <ArcaneScenes />
         {TAGS.length > 0 && (
-          <ul className="ab__tags" aria-label="Intereses y hobbies">
-            {TAGS.map((t) => (
-              <li key={t}>{`[ ${t} ]`}</li>
+          <ul className="ab__tags" aria-label={t('Intereses y hobbies', 'Interests and hobbies')}>
+            {TAGS.map((tag, i) => (
+              <li key={i}>{`[ ${t(tag)} ]`}</li>
             ))}
           </ul>
         )}
@@ -273,15 +289,15 @@ export default function About() {
       {/* ── 5. logros ── */}
       {ACHIEVEMENTS.length > 0 && (
       <section className="ab__extras" aria-labelledby="ab-logros">
-        <p className="ab__tag">[ Logros ]</p>
+        <p className="ab__tag">{t('[ Logros ]', '[ Achievements ]')}</p>
         <h3 id="ab-logros" className="ab__h">
-          Hitos
+          {t('Hitos', 'Milestones')}
         </h3>
         <ul className="ab__achv">
           {ACHIEVEMENTS.map((a, i) => (
             <li key={a.big} style={{ '--d': `${STAGGER[i] ?? 0}ms` } as CSSProperties} data-reveal>
               <span className="ab__achv-big">{a.big}</span>
-              <span className="ab__achv-text">{a.text}</span>
+              <span className="ab__achv-text">{t(a.text)}</span>
             </li>
           ))}
         </ul>
@@ -291,7 +307,7 @@ export default function About() {
       {/* ── 6. contacto ── */}
       <section className="ab__contact" aria-labelledby="ab-contact">
         <h3 id="ab-contact" className="ab__tag">
-          [ Hablemos ]
+          {t('[ Hablemos ]', '[ Let’s talk ]')}
         </h3>
         <ul className="ab__channels">
           {CHANNELS.map((c) => (

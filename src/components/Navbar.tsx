@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Home as HomeIcon } from 'lucide-react';
 import { gsap, EASE, prefersReducedMotion } from '../lib/gsap';
 import { byKeyboard } from '../lib/inputMode';
+import { useT } from '../lib/idioma';
 import { useWorksState } from '../context/WorksStateContext';
 
 /* mismas curvas que --arch-ease / EASE.ui y EASE.move, para motion */
@@ -22,6 +23,7 @@ export default function Navbar() {
   const isWorksPage = location.pathname === '/works' || (isWorksActive && location.pathname !== '/about');
   const isAbout = location.pathname === '/about';
   const reduce = useReducedMotion();
+  const t = useT();
 
   const handleTabSwitch = (targetPath: string) => {
     const y = window.scrollY;
@@ -99,8 +101,8 @@ export default function Navbar() {
             /* solo colores en CSS: el transform lo maneja motion (transition-all
                peleaba con sus estilos inline cuadro a cuadro) */
             className="absolute right-full mr-2.5 top-[calc(50%-22px)] flex items-center justify-center w-11 h-11 rounded-full border border-black/10 bg-white/95 hover:bg-zinc-950 hover:text-white text-zinc-900 shadow-sm backdrop-blur-md transition-colors duration-200 ease-[ease] cursor-pointer"
-            title="Volver al inicio"
-            aria-label="Volver al inicio"
+            title={t('Volver al inicio', 'Back to the start')}
+            aria-label={t('Volver al inicio', 'Back to the start')}
           >
             {/* sin zoom del ícono en hover: el cambio de color ya alcanza */}
             <HomeIcon size={16} />
@@ -138,7 +140,7 @@ export default function Navbar() {
               : 'text-zinc-700 hover:text-zinc-950'
           }`}
         >
-          Sobre mí
+          {t('Sobre mí', 'About me')}
         </button>
         <button 
           onClick={handleWorksClick}
@@ -149,7 +151,7 @@ export default function Navbar() {
               : 'text-zinc-500 hover:text-zinc-900'
           }`}
         >
-          Mis trabajos
+          {t('Mis trabajos', 'My works')}
         </button>
       </div>
       </div>

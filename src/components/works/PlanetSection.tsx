@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PlanetHero, type PlanetHeroHandle, type OrbitFramePos } from '../PlanetHero';
 import { PLANET_TAGS, PLANET_DECOR, type PlanetTag } from '../../data/planet-tags';
 import { createPlanetTagsGL, type PlanetTagsGL, type TagSprite } from './planetTagsGL';
+import { useT } from '../../lib/idioma';
 
 /**
  * PlanetSection — el planeta como sección propia, con aire arriba y abajo para que
@@ -85,6 +86,7 @@ const prefersReduced = () =>
 type Layer = 0 | 1; // 0 = detrás del globo, 1 = delante
 
 export const PlanetSection: React.FC = () => {
+  const t = useT();
   const heroRef = useRef<PlanetHeroHandle>(null);
   const [reduced] = useState(prefersReduced);
 
@@ -476,7 +478,7 @@ export const PlanetSection: React.FC = () => {
   return (
     <section
       data-section="planet"
-      aria-label="Presentación interactiva del portafolio"
+      aria-label={t('Presentación interactiva del portafolio', 'Interactive portfolio presentation')}
       className="relative w-full overflow-visible pt-[128px] pb-[24px] sm:pt-[200px] sm:pb-[56px] lg:pt-[250px] lg:pb-[96px]"
       style={{
         isolation: 'isolate',

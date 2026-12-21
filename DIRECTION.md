@@ -18,7 +18,7 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
 | Rol | Fuente | Tamaño | Uso |
 |---|---|---|---|
 | Display | Instrument Serif 400 | 56–96px (máx. 6rem) | «MY WORKS», «PORTFOLIO» |
-| Llamado a contacto | Inter 800, mayúsculas, tracking −0.03em | 44–84px | «Let’s work together» (placa de contacto) |
+| Llamado a contacto | Inter 800, mayúsculas, tracking −0.03em | 44–84px (36px en teléfonos de pantalla baja) | «Let’s work together» (placa de contacto) |
 | Siglas del software | Inter 800 (sigla 28px), nivel en cifras tabulares 15px | 14–28px | Casillas de software de «Sobre mí» |
 | Título de pieza en pantalla | Instrument Serif | 40–64px | Pieza elegida, título de la ficha |
 | Título de pieza en grilla | Instrument Serif | 24–28px | Cada tarjeta |
@@ -52,7 +52,10 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
   press 0.97, la misma entrada que la navbar). Desde 640px va
   en la fila de la navbar, a la altura de la casita; más angosto, justo debajo de la navbar sobre el
   borde derecho, porque al lado no entra sin achicar las pestañas. Es el único lugar del CV. La
-  ficha y la pantalla de carga lo tapan, como a la navbar.
+  ficha y la pantalla de carga lo tapan, como a la navbar. Baja el PDF del idioma en que está el sitio.
+- Arriba a la izquierda, su espejo: el idioma (`LangButton`), «ES EN» con el que está puesto en
+  tinta y el otro apagado. Misma píldora, misma altura y mismos saltos que el CV. Un clic cambia
+  todo en el lugar, sin recargar ni perder el scroll. Es la única forma de cambiarlo.
 - `/`: intro de fotogramas en la máscara escalonada. En el recorte: «PORTFOLIO», tu nombre,
   la oferta con las mismas palabras que los filtros («Animación · 3D · IA · Postproducción») y
   «Deslizá ↓». Una sola forma de entrar: el scroll (la navbar es navegación, no atajo).
@@ -128,7 +131,8 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
      together», un filete y una tarjeta blanca por canal (ícono en tinta, nombre y usuario):
      Instagram, Telegram, Email (más ancha, con botón para copiar el mail), Behance y LinkedIn.
      Cinco en fila en desktop; donde no entran, el mail primero y solo en su fila. Abajo de la
-     placa, qué pieza está en pantalla. Es el único lugar de contacto (además de «Sobre mí»).
+     placa, qué pieza está en pantalla. En teléfonos de pantalla baja (hasta 800px) el bloque se
+     compacta para quedar entero debajo del idioma y del CV. Es el único lugar de contacto (además de «Sobre mí»).
      Efecto del video tomado de una referencia; el contenido es solo propio.
 - `/about`: revista con algo de pantalla de videojuego en lo visual (el personaje sobre los
   anillos, las casillas de software), pero con palabras normales en los textos: nada de «misión»,
@@ -292,8 +296,20 @@ esa lista va primero; el resto, al final.
 - En los dos, `scripts/rutas.mjs` deja un `index.html` en `/works` y `/about`, y `404.html` para el resto.
 - **El CV** que se baja es `public/cv/Tomy_Powell_CV_Motion.pdf`: una copia del PDF de Illustrator
   sin el celular y sin la miniatura ni las rutas de archivos que Illustrator guarda adentro, porque
-  queda público. Si el CV cambia, exportarlo sin el número y reemplazar ese archivo (el nombre está
-  en `src/data/cv.ts`).
+  queda público. En inglés es `Tomy_Powell_CV_Motion_EN.pdf`: la misma hoja con los textos traducidos
+  (DM Sans y Patrick Hand, incrustadas en el PDF; el sitio no las carga). Si el CV cambia, exportarlo
+  sin el número y reemplazar esos archivos (los nombres están en `src/data/cv.ts`).
+
+## Idiomas
+
+- Español e inglés. Arranca en español, recuerda lo que eligió cada visitante, y un enlace con
+  `?lang=en` abre directo en inglés (`src/lib/idioma.ts`).
+- Cada texto se escribe con sus dos versiones juntas: `t('Sobre mí', 'About me')` en un componente,
+  `{ es, en }` en los datos. Nunca un texto en un solo idioma, salvo nombres propios.
+- Los trabajos: `src/data/works-en.ts`. Los títulos de campaña no se traducen («Sedes de tu
+  pasión»), y un video nuevo sale con su título original hasta que se le agregue el inglés ahí.
+- Inglés estadounidense, corto y directo. «Motion grapher» es «motion designer».
+- Los dos CV dicen lo mismo y tienen el mismo diseño. Si cambia uno, cambia el otro.
 
 ## Nunca
 

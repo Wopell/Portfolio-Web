@@ -124,8 +124,9 @@
 }
 
 @media (max-width: 639px) {
+  /* 144: debajo de la navbar van el idioma y el CV, que terminan a 132 */
   .finale__center {
-    padding: 88px 12px 16px;
+    padding: 144px 12px 16px;
   }
   .finale__panel {
     padding: 24px 18px 18px;
@@ -374,6 +375,38 @@
 @media (max-width: 639px) {
   .card__copy {
     margin-right: 12px;
+  }
+}
+
+/* teléfonos de pantalla baja: el bloque se compacta para entrar entero debajo del idioma y
+   del CV (si no, al llegar al final quedaban sobre el título). Las tarjetas siguen en 48px */
+@media (max-width: 639px) and (max-height: 800px) {
+  .finale__center {
+    padding-bottom: 10px;
+  }
+  .finale__panel {
+    padding: 18px 16px 16px;
+  }
+  .finale__title {
+    margin-top: 10px;
+    font-size: 2.25rem;
+  }
+  .finale__rule {
+    margin: 12px 0;
+  }
+  .finale__cards {
+    gap: 6px;
+  }
+  .card__link {
+    min-height: 48px;
+    padding-block: 4px;
+  }
+  .card__icon {
+    width: 34px;
+    height: 34px;
+  }
+  .finale__now {
+    padding-bottom: 12px;
   }
 }
 

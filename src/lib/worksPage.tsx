@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react';
+import { useT } from './idioma';
 
 /**
  * worksPage.tsx — /works en un archivo aparte (el planeta, el mapa, la galería y la placa son
@@ -25,17 +26,18 @@ const onFail = (): Promise<WorksModule> | WorksModule => {
 };
 
 function LoadFailed() {
+  const t = useT();
   return (
     <main className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 text-center text-[#191510]">
       <h1 className="text-[2rem] leading-tight" style={{ fontFamily: "'Instrument Serif', serif" }}>
-        No se pudieron cargar los trabajos.
+        {t('No se pudieron cargar los trabajos.', 'The works couldn’t be loaded.')}
       </h1>
       <button
         type="button"
         onClick={() => window.location.reload()}
         className="inline-flex items-center min-h-12 px-[26px] rounded-full bg-[#191510] text-[#f2efe6] text-base font-semibold cursor-pointer [transition:background-color_200ms_ease,scale_160ms_var(--arch-ease)] motion-safe:active:scale-[0.97] hover:bg-[#2f6f6b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f6f6b]"
       >
-        Probar de nuevo
+        {t('Probar de nuevo', 'Try again')}
       </button>
     </main>
   );

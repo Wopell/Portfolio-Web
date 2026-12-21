@@ -3,7 +3,9 @@
  * Las piezas reales viven en display-works.ts; acá solo se adaptan a la ficha.
  */
 
+import type { Txt } from '../lib/idioma';
 import type { Work } from './display-works';
+import { workText } from './works-en';
 
 export interface ProjectItem {
   id: string;
@@ -39,12 +41,13 @@ export interface CategoryData {
   projects: ProjectItem[];
 }
 
-export function workToProject(w: Work): ProjectItem {
+export function workToProject(w: Work, t: (es: Txt, en?: string) => string): ProjectItem {
+  const { title, client, kind } = workText(w, t);
   return {
     id: w.id,
-    title: w.title,
-    client: w.client,
-    tag: w.kind,
+    title,
+    client,
+    tag: kind,
     year: [w.format, w.duration].map((s) => s.trim()).filter(Boolean).join(' · '),
     image: w.image,
     frames: w.frames,
