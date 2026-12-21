@@ -56,6 +56,8 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
 - `/`: intro de fotogramas en la máscara escalonada. En el recorte: «PORTFOLIO», tu nombre,
   la oferta con las mismas palabras que los filtros («Animación · 3D · IA · Postproducción») y
   «Deslizá ↓». Una sola forma de entrar: el scroll (la navbar es navegación, no atajo).
+  Toda visita empieza acá, también con un enlace directo a /works (`src/lib/entrada.ts`). Quien
+  ya pasó la intro y recarga, o vuelve con Atrás, sigue en /works; ahí la casita está siempre.
   Al final, el resplandor blanco y /works en el mismo blanco.
   Sin pantalla de carga: el papel, el texto y el primer fotograma se ven enseguida (la foto entra
   con un fundido de 600 ms); los otros 53 cargan atrás, en orden, y mientras tanto se dibuja el

@@ -55,7 +55,9 @@ export default function Navbar() {
     handleTabSwitch('/');
   };
 
-  const showHomeButton = isWorksActive;
+  // en /works siempre: es la única vuelta a la intro. En la intro nunca (volviendo con Atrás
+  // quedaba a la vista sin llevar a ningún lado)
+  const showHomeButton = location.pathname === '/works' || (isWorksActive && location.pathname !== '/');
 
   // «Mis trabajos» desde la intro o desde /works va a /works (antes, en `/` no
   // hacía nada y con carga directa de /works te devolvía a la intro).

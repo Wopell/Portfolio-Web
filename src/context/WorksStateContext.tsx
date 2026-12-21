@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useState } from 'react';
+import { isWorksUrl, markIntroSeen } from '../lib/entrada';
 
 interface WorksStateContextType {
   isWorksActive: boolean;
@@ -11,7 +12,12 @@ const WorksStateContext = createContext<WorksStateContextType>({
 });
 
 export function WorksStateProvider({ children }: { children: React.ReactNode }) {
-  const [isWorksActive, setIsWorksActive] = useState(false);
+  // recargando en /works ya se pasó por la intro: la casita tiene que estar
+  const [isWorksActive, setActive] = useState(isWorksUrl);
+  const setIsWorksActive = useCallback((active: boolean) => {
+    if (active) markIntroSeen();
+    setActive(active);
+  }, []);
 
   return (
     <WorksStateContext.Provider value={{ isWorksActive, setIsWorksActive }}>
