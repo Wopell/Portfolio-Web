@@ -1,0 +1,40 @@
+/* el clip corto (Preview.tsx) aparece fundido sobre la portada cuando ya está corriendo. El clic
+   y el foco son de la tarjeta, no del clip ni de las imágenes */
+.clip {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.clip.is-on {
+  opacity: 1;
+  transition: opacity 240ms ease;
+}
+
+/* las piezas sin clip (Frames.tsx): cada momento entra fundido sobre el anterior */
+.frames {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.frames img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.frames img.is-on {
+  opacity: 1;
+}

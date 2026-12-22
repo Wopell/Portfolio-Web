@@ -131,8 +131,8 @@ void main() {
 }`;
 
 export interface FinaleGL {
-  /** cambia la imagen; con golpe, entra en bloques que se resuelven */
-  setSource(el: HTMLImageElement, glitch?: boolean): void;
+  /** cambia la imagen o el video; con golpe, entra en bloques que se resuelven */
+  setSource(el: HTMLVideoElement | HTMLImageElement, glitch?: boolean): void;
   /** posición del puntero en px relativos al canvas; `jump` la mueve sin empujar
    *  (un dedo que se apoya en otro lado no es un arrastre) */
   pointer(x: number, y: number, jump?: boolean): void;
@@ -237,10 +237,11 @@ export async function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | 
   const STEP = 1 / 60;
   let stepAcc = 0;
 
-  let source: HTMLImageElement | null = null;
+  let source: HTMLVideoElement | HTMLImageElement | null = null;
   // ¿hay imagen nueva para subir? Cada una se sube una sola vez (subir la misma en cada cuadro
-  // de la pantalla cuesta unos 20 ms)
+  // de la pantalla cuesta unos 20 ms); de un video, solo sus cuadros nuevos
   let fresh = false;
+  let gone = false;
   let srcW = 16;
   let srcH = 9;
   let glitch = 0;
@@ -273,10 +274,18 @@ export async function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | 
   let flowAllocated = false;
 
   const upload = () => {
-    if (!source || !fresh || !source.complete || !source.naturalWidth) return;
-    srcW = source.naturalWidth;
-    srcH = source.naturalHeight;
-    fresh = false;
+    if (!source || !fresh) return;
+    if (source instanceof HTMLVideoElement) {
+      if (source.readyState < 2) return; // todavía sin cuadro: queda el anterior
+      srcW = source.videoWidth || srcW;
+      srcH = source.videoHeight || srcH;
+      fresh = !('requestVideoFrameCallback' in source); // sin ese aviso, en cada cuadro
+    } else {
+      if (!source.complete || !source.naturalWidth) return;
+      srcW = source.naturalWidth;
+      srcH = source.naturalHeight;
+      fresh = false;
+    }
     gl.bindTexture(gl.TEXTURE_2D, videoTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     try {
@@ -370,6 +379,14 @@ export async function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | 
     setSource(el, withGlitch = true) {
       source = el;
       fresh = true;
+      if (el instanceof HTMLVideoElement && 'requestVideoFrameCallback' in el) {
+        const onFrame = () => {
+          if (source !== el || gone) return;
+          fresh = true;
+          el.requestVideoFrameCallback(onFrame);
+        };
+        el.requestVideoFrameCallback(onFrame);
+      }
       if (withGlitch) glitch = 1;
     },
     pointer(x, y, jump = false) {
@@ -401,6 +418,7 @@ export async function createFinaleGL(canvas: HTMLCanvasElement, grid: Element | 
       cancelAnimationFrame(raf);
     },
     destroy() {
+      gone = true;
       running = false;
       cancelAnimationFrame(raf);
       gl.deleteTexture(videoTex);

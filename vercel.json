@@ -12,6 +12,6 @@
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }] },
     { "source": "/fonts/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/(works|scroll|logos|landscapes|ref)/(.*)\\.(webp|png)", "headers": [{ "key": "cache-control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }
+    { "source": "/(works|scroll|logos|landscapes|ref)/(.*)\\.(webp|png|mp4)", "headers": [{ "key": "cache-control", "value": "public, max-age=86400, stale-while-revalidate=604800" }] }
   ]
 }

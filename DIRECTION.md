@@ -107,8 +107,9 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
      Webs») y, más callado, la disciplina («Animación · Post · 3D · Diseño · IA»); se elige uno
      solo. Debajo, una galería masonry (3 columnas, 2 en tablet, 1 en mobile) con cada pieza en su
      formato real (16:9, 9:16 o 1:1). Las piezas salen de las redes y de las webs publicadas
-     («De dónde salen las piezas»). Cada tarjeta muestra la portada y, fundidos encima, otros
-     momentos de la pieza (Frames.tsx). Clic abre la ficha.
+     («De dónde salen las piezas»). Cada tarjeta muestra la portada y, encima, un clip corto del
+     video, sin audio (Preview.tsx); las que no tienen clip pasan otros momentos de la pieza,
+     fundidos (Frames.tsx). Clic abre la ficha.
   4. Footer, debajo de los trabajos y antes de la placa: «Clientes» y una tira que se mueve sola
      con los 30 logos (Clients.tsx), de borde a borde, sobre papel liso entre dos filetes y con
      los bordes fundidos; con mouse frena en 300 ms mientras se la mira y después vuelve a arrancar. Un solo gris (tinta al
@@ -121,11 +122,13 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
      cuadrícula de la página, alineados): cada uno pasa a tinta, después a un píxel grande con
      el color de la pieza y después a la pieza; primero los del centro, en desorden. Con la
      escena ya fija, cuando no queda papel, entra el bloque de contacto. En la placa pasan
-     siete piezas horizontales, cada una en dos a cuatro momentos de 2 s, con su color, grano fino y viñeta suave;
-     sin tubo curvo ni líneas de barrido (finaleGL.ts). El mouse arrastra la imagen como un
+     los clips de siete piezas horizontales, uno tras otro y enteros (unos 6 s cada uno,
+     finaleReel.ts), con su color, grano fino y viñeta suave; sin tubo curvo ni líneas de barrido
+     (finaleGL.ts). El mouse arrastra la imagen como un
      líquido (donde arrastra fuerte, bloques y color separado); en el teléfono, el dedo hace lo
      mismo aunque la página scrollee. El scroll la ondula abajo y cada pieza entra en bloques
-     que se resuelven; sus momentos cambian en corte.
+     que se resuelven. Nunca fotos quietas que se turnan, salvo que el navegador no deje correr
+     el video.
      El bloque de contacto, en blanco y negro sobre un vidrio oscuro que desenfoca la pieza
      (los títulos de las piezas nunca compiten): «● Mis redes & contacto directo», «Let’s work
      together», un filete y una tarjeta blanca por canal (ícono en tinta, nombre y usuario):
@@ -189,10 +192,11 @@ Acción principal: elegir una pieza → ver el proyecto → escribir.
   acorta). El nombre de la pieza en pantalla entra en 240 ms cuando cambia.
   Tarjetas: hover sube 2px, press 0.98; el botón de copiar, press 0.96; copiar el mail cambia el
   ícono por un tilde 1,8 s.
-- Los momentos de cada pieza (galería, ficha y «Sobre mí») se funden sobre la portada en 400 ms,
-  cada 2,6 s, desfasados entre tarjetas; con el mouse encima, cada 0,9 s. Se piden recién cuando la
-  pieza está en pantalla y el scroll descansa 140 ms (`src/lib/scrollRest.ts`), y corren solo
-  mientras se ven; igual la placa. El reproductor de la ficha entra fundido (240 ms) cuando ya
+- El clip de cada pieza (galería, ficha y «Sobre mí») entra fundido sobre la portada en 240 ms y
+  se repite. En las que no tienen clip, los momentos se funden en 400 ms, cada 2,6 s, desfasados
+  entre tarjetas; con el mouse encima, cada 0,9 s. Los dos se piden recién cuando la pieza está en
+  pantalla y el scroll descansa 140 ms (`src/lib/scrollRest.ts`), y corren solo mientras se ven;
+  igual la placa, que mientras pasa un clip ya va bajando el siguiente. El reproductor de la ficha entra fundido (240 ms) cuando ya
   cargó. Con reduced-motion queda la portada.
 - «Sobre mí»: las barras del software se llenan segmento a segmento al entrar en pantalla
   (26 ms por segmento, 70 ms entre casillas); polaroids, experiencia y logros entran con opacidad
@@ -269,6 +273,11 @@ esa lista va primero; el resto, al final.
     el título. `#oculto` en la descripción saca el video del portfolio.
   - Portada y hasta tres momentos, de los fotogramas que saca YouTube, guardados en
     `public/works/yt/`. Los Shorts entran verticales o cuadrados, según el original.
+  - Clip corto: un tramo de unos 6 s del original del mismo video publicado, sin audio. Se corta a
+    mano, `node scripts/clip.mjs yt-<id> <video> <inicio> <segundos>`, porque YouTube no deja bajar
+    los videos; con `--hd` suma la versión grande para la placa. Quedan en `public/works/clips/` y
+    en `src/data/clips.json`, que la actualización diaria no toca. Un video nuevo entra con sus
+    momentos hasta que se le corte el clip.
 - **Behance** (behance.net/tomypowell) e **Instagram** (instagram.com/wopell.art),
   `scripts/sync-redes.mjs` → `redes-works.json`. De Instagram entran las publicaciones cuyo texto
   dice qué son y que no estén ya en YouTube. Instagram no deja leer desde un servidor: ese script se

@@ -4,7 +4,7 @@ import { byKeyboard } from '../../lib/inputMode';
 import { useT, type Txt } from '../../lib/idioma';
 import { ProjectItem } from '../../data/projects';
 import { thumbOf } from '../../data/display-works';
-import { Frames } from './Frames';
+import { Preview } from './Preview';
 import './hub.css';
 
 /** qué dice el botón que lleva a la pieza, según dónde está */
@@ -164,8 +164,8 @@ export const ProjectModal: React.FC<{
               e.currentTarget.style.visibility = 'hidden';
             }}
           />
-          {/* los otros momentos de la pieza, sobre la portada; al reproducir el video, se van */}
-          {!playing && <Frames key={rendered.id} frames={rendered.frames ?? NO_FRAMES} />}
+          {/* el clip corto (o los otros momentos) sobre la portada; al reproducir el video, se va */}
+          {!playing && <Preview key={rendered.id} clip={rendered.clip} frames={rendered.frames ?? NO_FRAMES} />}
           {rendered.youtubeId &&
             (playing ? (
               <iframe

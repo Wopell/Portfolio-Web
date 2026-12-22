@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CONTACT_EMAIL as EMAIL, WORKS, type Work } from '../../data/display-works';
 import { useSmoothScrollY } from '../../lib/scrollSpring';
-import { whenScrollRests } from '../../lib/scrollRest';
 import { useT } from '../../lib/idioma';
 import { workText } from '../../data/works-en';
 import { createFinaleGL, type FinaleGL } from './finaleGL';
+import { createReel } from './finaleReel';
 import './display.css';
 
 /**
@@ -13,8 +13,9 @@ import './display.css';
  * scroll: el papel cuadriculado se desarma en sus cuadritos (tinta → píxel con el
  * color de la pieza → la pieza) hasta que la placa queda entera; recién ahí entra el
  * bloque de contacto.
- * Detrás pasan las piezas, cada una en dos o tres momentos (finaleGL.ts): el mouse las
- * arrastra como un líquido, el scroll las ondula abajo y cada pieza entra en bloques.
+ * Detrás pasan los clips de las piezas, uno tras otro (finaleReel.ts), dibujados por
+ * finaleGL.ts: el mouse los arrastra como un líquido, el scroll los ondula abajo y cada
+ * pieza entra en bloques.
  * El bloque: etiqueta, «Let’s work together» y una tarjeta por canal, en blanco y
  * negro sobre un vidrio oscuro (el mail se copia con un botón).
  * Con reduced-motion: sin transición ni efectos; el póster quieto y el bloque a la vista.
@@ -62,12 +63,10 @@ const SOCIAL: Channel[] = [
 ];
 
 /* piezas horizontales que pasan en la placa, en este orden: Naldo, Guinness, Footy, Dr. Lantos
-   Lab, Shippo, Yoy y Adobe spec ads */
-const PREFERRED = ['yt-UxOEqviCo44', 'yt-eyH965rOhs0', 'yt-UTt8S3hNtB4', 'yt-K6phtXPDcH8', 'be-250376521', 'yt-FRHJLqG003U', 'yt-tfRHVnwxeH4'];
-/* cuánto queda cada momento antes de pasar al siguiente */
-const SHOT_MS = 2000;
+   Lab, Arcane, Yoy y Adobe spec ads. Cada una con su clip grande (scripts/clip.mjs --hd) */
+const PREFERRED = ['yt-UxOEqviCo44', 'yt-eyH965rOhs0', 'yt-UTt8S3hNtB4', 'yt-K6phtXPDcH8', 'yt-PCSUEZ2ZALM', 'yt-FRHJLqG003U', 'yt-tfRHVnwxeH4'];
 const CLIPS: Work[] = (() => {
-  const wide = WORKS.filter((w) => w.ratio === '16/9' && w.frames.length > 0);
+  const wide = WORKS.filter((w) => w.ratio === '16/9' && (w.clip || w.frames.length > 0));
   const picked = PREFERRED.map((id) => wide.find((w) => w.id === id)).filter((w): w is Work => Boolean(w));
   return picked.length ? picked : wide.slice(0, 6);
 })();
@@ -163,44 +162,8 @@ export const Finale: React.FC = () => {
     fx.reveal(revealRef.current);
     fxRef.current = fx;
 
-    // cada pieza, en sus momentos: portada, 1, 2…
-    const shots = CLIPS.flatMap((w, clip) => [w.image, ...w.frames].map((src, n) => ({ src, clip, first: n === 0 })));
-    // decode(): se descomprime fuera del hilo de la página. La que no carga se saltea
-    const open = (n: number) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = shots[n].src;
-      return img.decode().then(
-        () => img,
-        () => null
-      );
-    };
-    let at = 0;
+    const reel = createReel(CLIPS, (el, cut) => fx.setSource(el, cut), setNow);
     let visible = false;
-    let off = false;
-    let timer = 0;
-    let next: Promise<HTMLImageElement | null> | null = null;
-    open(0).then((img) => img && !off && fx.setSource(img, false));
-    const advance = async () => {
-      const n = (at + 1) % shots.length;
-      const img = await (next ?? open(n));
-      if (off) return;
-      at = n;
-      next = null;
-      if (img) {
-        fx.setSource(img, shots[n].first); // una pieza nueva entra en bloques; sus momentos, en corte
-        setNow(shots[n].clip);
-      }
-      schedule();
-    };
-    const schedule = () => {
-      window.clearTimeout(timer);
-      if (off || !visible || shots.length < 2) return;
-      next ??= open((at + 1) % shots.length); // la siguiente se abre de antemano
-      timer = window.setTimeout(advance, SHOT_MS);
-    };
-    // arranca cuando el scroll descansa; hasta entonces, la primera portada
-    let cancelStart = () => {};
 
     // solo corre en pantalla
     const io = new IntersectionObserver(
@@ -208,11 +171,10 @@ export const Finale: React.FC = () => {
         visible = e.isIntersecting;
         if (visible) {
           fx.start();
-          cancelStart = whenScrollRests(() => schedule());
+          reel.play();
         } else {
           fx.stop();
-          cancelStart();
-          window.clearTimeout(timer);
+          reel.pause();
         }
       },
       { rootMargin: '120px 0px' }
@@ -248,9 +210,7 @@ export const Finale: React.FC = () => {
     ro.observe(canvas);
 
     return () => {
-      off = true;
-      cancelStart();
-      window.clearTimeout(timer);
+      reel.destroy();
       io.disconnect();
       ro.disconnect();
       root.removeEventListener('pointermove', onMove);

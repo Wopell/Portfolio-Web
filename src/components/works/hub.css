@@ -207,30 +207,6 @@
   transition: transform 240ms var(--arch-ease);
 }
 
-/* otros momentos de la pieza (Frames.tsx): cada uno entra fundido sobre el anterior. El clic
-   y el foco son de la tarjeta, no de las imágenes */
-.frames {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.frames img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 400ms ease;
-}
-
-.frames img.is-on {
-  opacity: 1;
-}
-
 /* el reproductor de YouTube aparece cuando ya cargó */
 .player {
   opacity: 0;

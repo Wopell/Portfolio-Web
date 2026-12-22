@@ -4,14 +4,14 @@ import { useNewWorks } from '../../lib/nuevos';
 import { FILTERS, FILTER_EVENT, FilterId, WORKS, Work, inFilter, thumbOf } from '../../data/display-works';
 import { workText } from '../../data/works-en';
 import { useT } from '../../lib/idioma';
-import { Frames } from './Frames';
+import { Preview } from './Preview';
 import './hub.css';
 
 /**
  * Trabajos — una galería masonry: las piezas a sangre, cada una en su formato
  * real (horizontal o vertical), casi sin interfaz. Cada tarjeta muestra su
- * portada y, cuando está en pantalla, otros momentos de la pieza. Clic abre la
- * ficha. Los filtros (y las etiquetas del planeta) recortan la galería.
+ * portada y, cuando está en pantalla, un clip corto del video (o, si no tiene,
+ * otros momentos de la pieza). Clic abre la ficha. Los filtros (y las etiquetas del planeta) recortan la galería.
  */
 
 /* orden editorial: los trabajos de cliente primero, con las webs y las verticales repartidas */
@@ -104,7 +104,7 @@ const Card: React.FC<{ work: Work; n: number; onOpen: (w: Work) => void }> = ({ 
             draggable={false}
             onError={hideBroken}
           />
-          <Frames frames={thumbs} offset={n} />
+          <Preview clip={work.clip} frames={thumbs} offset={n} />
         </span>
         {client && <span className="hub-card__client">{client}</span>}
         <span className="hub-card__title">{title}</span>

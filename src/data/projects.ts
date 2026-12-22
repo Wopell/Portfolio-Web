@@ -17,6 +17,8 @@ export interface ProjectItem {
   image: string;
   /** otros momentos de la pieza, y su proporción */
   frames?: string[];
+  /** clip corto del video, sin audio */
+  clip?: string;
   ratio?: '16/9' | '9/16' | '1/1';
   /** el video en YouTube: la ficha lo reproduce al tocar «Reproducir» */
   youtubeId?: string;
@@ -51,6 +53,7 @@ export function workToProject(w: Work, t: (es: Txt, en?: string) => string): Pro
     year: [w.format, w.duration].map((s) => s.trim()).filter(Boolean).join(' · '),
     image: w.image,
     frames: w.frames,
+    clip: w.clip,
     ratio: w.ratio,
     youtubeId: w.youtubeId,
     url: w.url,

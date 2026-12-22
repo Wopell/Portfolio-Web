@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { ABOUT, type SoftwareItem } from '../data/about';
 import { asset } from '../lib/asset';
 import { useT } from '../lib/idioma';
-import { Frames } from './works/Frames';
+import { Preview } from './works/Preview';
 import './about.css';
 
 /**
@@ -73,7 +73,7 @@ function Slot({ item, index, next }: { item: Item; index: number; next?: boolean
   );
 }
 
-/* el proyecto de Arcane, del canal de YouTube: sus escenas pasan sobre la portada */
+/* el proyecto de Arcane, del canal de YouTube: un clip corto corre sobre la portada */
 const ARCANE = [1, 2].map((i) => asset(`/works/yt/PCSUEZ2ZALM-${i}.webp`));
 
 function ArcaneScenes() {
@@ -84,13 +84,13 @@ function ArcaneScenes() {
         <img
           src={asset('/works/yt/PCSUEZ2ZALM-0.webp')}
           alt={t(
-            'Escenas del proyecto personal Arcane: un callejón en luz roja, un espejo y una ciudad de noche bajo la luna',
-            'Scenes from the personal Arcane project: an alley in red light, a mirror and a city at night under the moon'
+            'Escena del proyecto personal Arcane: el título se abre y aparece una ciudad de noche',
+            'Scene from the personal Arcane project: the title burns open onto a city at night'
           )}
           loading="lazy"
           decoding="async"
         />
-        <Frames frames={ARCANE} />
+        <Preview clip={asset('/works/clips/yt-PCSUEZ2ZALM.mp4')} frames={ARCANE} />
       </div>
       <figcaption>{t('[ Arcane · proyecto personal, Escuela Da Vinci ]', '[ Arcane · personal project, Escuela Da Vinci ]')}</figcaption>
     </figure>

@@ -5,6 +5,7 @@
  *   youtube-works.json  el canal de YouTube (scripts/sync-youtube.mjs)
  *   redes-works.json    Behance e Instagram (scripts/sync-redes.mjs)
  *   webs.ts             sus webs
+ *   clips.json          qué piezas tienen un clip corto (scripts/clip.mjs)
  *
  * Cómo se lee cada red está en DIRECTION.md, «De dónde salen las piezas».
  */
@@ -15,6 +16,7 @@ import { readDataMode, worksFor, WORST_EMAIL } from './worst-case';
 import { WEBS } from './webs';
 import YOUTUBE from './youtube-works.json';
 import REDES from './redes-works.json';
+import CLIPS from './clips.json';
 
 export type WorkKind = 'Animación' | '3D' | 'IA' | 'Post' | 'VFX' | 'Edición' | 'Reel' | 'Video' | 'Diseño' | 'Web';
 export type CategoryId =
@@ -32,8 +34,12 @@ export interface Work {
   kind: WorkKind;
   /** portada */
   image: string;
-  /** otros momentos de la pieza: la tarjeta los pasa, fundidos, sobre la portada */
+  /** otros momentos de la pieza: si no tiene clip, la tarjeta los pasa sobre la portada */
   frames: string[];
+  /** clip corto del video, sin audio: corre sobre la portada */
+  clip?: string;
+  /** el mismo clip en grande, para el cierre de /works */
+  clipHd?: string;
   /** proporción: horizontal, vertical o cuadrada */
   ratio: '16/9' | '9/16' | '1/1';
   format: string;
@@ -54,11 +60,16 @@ export interface Work {
    caso (worst-case.ts). En producción siempre son las reales. */
 const DEV_MODE = import.meta.env.DEV ? readDataMode() : null;
 
-const REAL_WORKS: Work[] = [...(YOUTUBE as Work[]), ...WEBS, ...(REDES as Work[])].map((w) => ({
-  ...w,
-  image: asset(w.image),
-  frames: w.frames.map(asset),
-}));
+const REAL_WORKS: Work[] = [...(YOUTUBE as Work[]), ...WEBS, ...(REDES as Work[])].map((w) => {
+  const clip = (CLIPS as Record<string, { hd: boolean }>)[w.id];
+  return {
+    ...w,
+    image: asset(w.image),
+    frames: w.frames.map(asset),
+    clip: clip && asset(`/works/clips/${w.id}.mp4`),
+    clipHd: clip?.hd ? asset(`/works/clips/${w.id}-hd.mp4`) : undefined,
+  };
+});
 
 export const WORKS: Work[] = DEV_MODE ? worksFor(DEV_MODE, REAL_WORKS) : REAL_WORKS;
 
