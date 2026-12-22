@@ -297,8 +297,10 @@ esa lista va primero; el resto, al final.
 - **El CV** que se baja es `public/cv/Tomy_Powell_CV_Motion.pdf`: una copia del PDF de Illustrator
   sin el celular y sin la miniatura ni las rutas de archivos que Illustrator guarda adentro, porque
   queda público. En inglés es `Tomy_Powell_CV_Motion_EN.pdf`: la misma hoja con los textos traducidos
-  (DM Sans y Patrick Hand, incrustadas en el PDF; el sitio no las carga). Si el CV cambia, exportarlo
-  sin el número y reemplazar esos archivos (los nombres están en `src/data/cv.ts`).
+  (DM Sans y Patrick Hand, incrustadas en el PDF; el sitio no las carga). Los dos llevan el texto
+  también en una capa invisible, para que se pueda buscar, copiar y leer con un programa. Si el CV
+  cambia, exportarlo sin el número y reemplazar esos archivos (los nombres están en `src/data/cv.ts`).
+  Ojo: el título de Da Vinci (2022 — 2026) y el LinkedIn se corrigieron en el PDF, no en el .ai.
 
 ## Idiomas
 
